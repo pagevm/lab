@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import gzip
 import hashlib
 import io
 import tarfile
@@ -9,8 +10,8 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
-PACKAGE = "https://registry.npmjs.org/@wllama/wllama/-/wllama-2.4.0.tgz"
-INTEGRITY = "KuVHeTUXcqHF01d85q3nWaRSVLpszULNGjO+nx4cyZ8sBjZvKSMViWNCfcs/1w2bqjyegERJzWsrdQSHSEoSlQ=="
+PACKAGE = "https://registry.npmjs.org/@wllama/wllama/-/wllama-4.1.0.tgz"
+INTEGRITY = "xth8DsL5/pxqZXf48TiY7Y+kRz/mmpxe8DMwuxeid8Mbzj5NoymuLVk4NpAlHxg2R8eD3bcFJv/IIVqGlF8HxQ=="
 
 
 def build(dest, archive=None):
@@ -27,8 +28,11 @@ def build(dest, archive=None):
         "lab.css",
         "lab.js",
         "gguf.mjs",
+        "experiments.mjs",
+        "compute.mjs",
         "licenses.txt",
         "icon.svg",
+        "comparison.png",
     ):
         content = (HERE / name).read_bytes()
         if name == "index.html":
@@ -39,11 +43,13 @@ def build(dest, archive=None):
         (dest / name.replace(".mjs", ".js")).write_bytes(content)
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tgz:
         engine = tgz.extractfile("package/esm/index.js").read()
-        wasm = tgz.extractfile("package/esm/single-thread/wllama.wasm").read()
+        wasm = tgz.extractfile("package/esm/wasm/wllama.wasm").read()
     (dest / "engine.js").write_bytes(engine)
     # Embed the binary so that the engine requires no network after page load.
     (dest / "runtime.js").write_bytes(
-        b'export const binary = "' + base64.b64encode(wasm) + b'";\n'
+        b'export const binary = "'
+        + base64.b64encode(gzip.compress(wasm, compresslevel=6, mtime=0))
+        + b'";\n'
     )
 
 
