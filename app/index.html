@@ -18,7 +18,7 @@
 </div></header>
 <main class="wrap">
 <section class="top">
-<div><p class="label">PRACOWNIA / 01</p><h1>Eksperyment z modelem</h1></div>
+<div><p class="label">PRACOWNIA / 03</p><h1>Eksperyment z modelem</h1></div>
 <div class="actions"><button id="reset">Wyczyść sesję</button>
 <button id="open" class="accent" disabled><span aria-hidden="true">＋</span> Otwórz GGUF</button>
 <input hidden id="file" type="file" accept=".gguf"></div>
@@ -27,14 +27,22 @@
 <div class="cube" aria-hidden="true">◇</div>
 <div><strong id="model">Model demonstracyjny</strong><small id="meta">Start laboratorium…</small></div>
 <div id="load" role="status">Przygotowanie…</div>
+<label class="backend">Przy otwarciu GGUF
+<select id="backend"><option value="cpu">CPU · WASM</option><option value="gpu">WebGPU → CPU</option></select></label>
 </div>
+<nav class="toolbelt" aria-label="Narzędzia projektu">
+<button id="projects">Projekty</button>
+<button id="documents">Źródła RAG <b id="ragState">wył.</b></button>
+<button id="compare">Porównaj próby</button>
+<span id="workspace">Sesja tymczasowa</span></nav>
 <noscript>Obliczenia w przeglądarce wymagają JavaScript.</noscript>
 <p id="error" role="alert" hidden></p>
 <div class="grid">
 <section>
 <h2><span>01</span> Dane wejściowe <small id="device">CPU</small></h2>
-<label for="prompt">Początek tekstu</label>
+<label for="prompt" id="question">Początek tekstu</label>
 <textarea id="prompt" rows="3" maxlength="1200" spellcheck="false" autocomplete="off">Model językowy</textarea>
+<details id="match" hidden><summary id="matchLabel"></summary><p id="excerpt"></p></details>
 <div class="params"><div>
 <label for="temp">Temperatura <output id="tempOut">0,7</output></label>
 <input id="temp" type="range" min="0" max="1.5" step="0.1" value="0.7">
@@ -49,7 +57,7 @@
 <select id="bits" aria-label="Symulowana precyzja">
 <option value="0">Źródło</option><option value="8">8 bitów</option><option value="4">4 bity</option><option value="2">2 bity</option></select></div>
 <canvas id="matrix" width="960" height="260" aria-label="Wartości próbki wag. Turkus oznacza wartości ujemne, limonka dodatnie."></canvas>
-<div class="mapInfo"><span id="range"></span><span id="rmse"></span></div>
+<div class="mapInfo"><span id="range"></span><span id="mapDevice"></span><span id="rmse"></span></div>
 <div class="pages"><button id="prev" aria-label="Poprzednia próbka">←</button><small id="page"></small><button id="next" aria-label="Następna próbka">→</button>
 <button class="subtle" id="weightsHelp">O symulacji ↗</button></div>
 </section>
@@ -70,20 +78,49 @@
 <button id="save" disabled>Pobierz JSON ↓</button></div>
 </section>
 </div>
-<footer><span>Onitok Lab · 0.1</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
+<footer><span>Onitok Lab · 0.3</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
 </main>
 <dialog id="instructions">
-<div class="heading"><h2>Jak działa Lab</h2><button aria-label="Zamknij">×</button></div>
+<div class="heading"><h2>Jak działa Lab</h2><button data-close aria-label="Zamknij">×</button></div>
 <h3>1. Wypróbuj model znakowy</h3>
 <p>W trybie demonstracyjnym model uczy się z kilku polskich zdań i wybiera kolejne znaki na podstawie dwóch poprzednich. Zmień temperaturę i porównaj teksty. Demo celowo opóźnia każdy krok o 55 ms, aby pokazać pracę modelu. Przy zerze wybiera najczęstszy znak.</p>
 <h3>2. Otwórz plik z dysku</h3>
 <p>Wybierz zaufany, pojedynczy GGUF v3 do 768 MiB lub upuść go w oknie. Zacznij od SmolLM2 135M. Obsługiwane typy wag to F32, F16, BF16, Q8_0, Q6_K, Q5_0, Q4_K i Q4_0. Limit nagłówka wynosi 16 MiB. Architektura musi być obsługiwana przez silnik wllama. Pamięć potrzebna do uruchomienia przekracza rozmiar pliku.</p>
-<p>Generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Użyj krótkiego początku zdania w języku modelu. To uzupełnianie tekstu bez szablonu czatu. Duże modele 8B wymagają innego środowiska.</p>
+<p>Domyślnie generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Przed otwarciem pliku możesz wybrać WebGPU. Lab sprawdza dostępność urządzenia oraz przydział buforów modelu. Bez potwierdzenia korzysta z CPU. Zmiana trybu dotyczy kolejnego otwarcia pliku. Użyj krótkiego początku zdania w języku modelu. To uzupełnianie tekstu bez szablonu czatu. Duże modele 8B wymagają innego środowiska.</p>
 <h3 id="simulation">3. Obejrzyj próbkę</h3>
 <p>Wybierz tensor i okno do 2048 kolejnych wag. Turkus oznacza liczby ujemne, limonka dodatnie. Jasność pokazuje wartość bezwzględną względem maksimum próbki. Najedź na pole, żeby odczytać liczbę.</p>
-<p>Wybór 2, 4 lub 8 bitów symuluje symetryczne zaokrąglenie na jednej skali. RMSE mierzy różnicę względem wartości odczytanych z pliku. Zmienia się wyłącznie wizualizowana próbka. Generowanie korzysta z oryginalnego modelu.</p>
-<h3>4. Porównaj próby</h3>
-<p>Po pobraniu aplikacji możesz odłączyć sieć. Historia obejmuje ostatnich 12 prób w pamięci karty. Wyeksportowany plik JSON zawiera również tekst i parametry. „Wyczyść sesję” zamyka model i usuwa historię z karty. Zachowane pobrania pozostają na dysku.</p>
+<p>Wybór 2, 4 lub 8 bitów symuluje symetryczne zaokrąglenie na jednej skali. RMSE mierzy różnicę względem wartości odczytanych z pliku. Zmienia się wyłącznie wizualizowana próbka. Generowanie korzysta z oryginalnego modelu. Po otwarciu GGUF w trybie WebGPU symulacja korzysta z GPU, jeśli jest dostępne. Mapa i generowanie osobno pokazują użyte urządzenie.</p>
+<h3>4. Dodaj własne źródło</h3>
+<p>Wybierz „Źródła RAG”. Wklej notatki lub wczytaj plik TXT albo Markdown. Wpisz pytanie ze słowami występującymi w dokumencie. Sprawdź propozycję i włącz RAG. Przed generowaniem zobaczysz, który fragment otrzyma model. Do odpowiedzi potrzebny jest GGUF. W demo możesz sprawdzić samo wyszukiwanie.</p>
+<h3>5. Porównaj próby</h3>
+<p>Zachowaj to samo pytanie i temperaturę. Wykonaj dwie próby, zmieniając model lub włączając RAG. W „Porównaj próby” zobaczysz wejścia, odpowiedzi i czasy.</p>
+<p>Przykład ze SmolLM2 135M. Ustaw temperaturę na 0 i limit na 32. W „Źródłach RAG” wybierz „Przykład”, następnie „Wyłącz RAG” i wygeneruj tekst. Włącz RAG i ponów próbę. W przedstawionym teście sam model zakończył generowanie bez tekstu. Z notatką zwrócił kod R-17. Sprawdź też, co się stanie po zmianie kodu w źródle.</p>
+<a href="comparison.png" target="_blank" rel="noreferrer"><img src="comparison.png" alt="Powiększ zrzut porównania. Po lewej brak odpowiedzi, po prawej fragment o fioletowym rowerze i odpowiedź R-17."></a>
+<p>Po pobraniu aplikacji możesz odłączyć sieć. Historia obejmuje ostatnich 12 prób w pamięci karty. „Projekty” zapisuje kopię po Twoim kliknięciu w lokalnej bazie IndexedDB. Pliki modeli otwierasz ponownie z dysku. Wyeksportowany JSON obejmuje treść próby i wybrany fragment. Zapisane projekty usuń osobno w „Projektach”. „Wyczyść sesję” zamyka model i usuwa historię z karty. Zachowane pobrania pozostają na dysku.</p>
 </dialog>
-<dialog id="runs"><div class="heading"><h2>Historia sesji</h2><button aria-label="Zamknij">×</button></div><div id="list"></div></dialog>
+<dialog id="runs"><div class="heading"><h2>Historia sesji</h2><button data-close aria-label="Zamknij">×</button></div><div id="list"></div></dialog>
+<dialog id="sources">
+<div class="heading"><h2>Źródła RAG</h2><button data-close aria-label="Zamknij">×</button></div>
+<p>Wyszukiwanie BM25 porównuje słowa z pytania i dokumentu. Do modelu trafia jeden najlepiej dopasowany fragment. Wagi pozostają bez zmian.</p>
+<label for="corpus">Dokument lokalny · do 64 KiB z pliku</label>
+<textarea id="corpus" rows="6" spellcheck="false" maxlength="65536" placeholder="Wklej tekst. Każdy wiersz tworzy osobny fragment."></textarea>
+<div class="row"><button id="import">Otwórz TXT lub MD</button><input id="docFile" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+<button id="example">Przykład</button></div>
+<label for="query">Pytanie</label><textarea id="query" rows="2" maxlength="1200" spellcheck="false"></textarea>
+<small id="ranking" role="status"></small><p id="best"></p>
+<div class="row"><button id="use" class="accent">Włącz RAG</button><button id="plain">Wyłącz RAG</button></div>
+</dialog>
+<dialog id="library">
+<div class="heading"><h2>Projekty lokalne</h2><button data-close aria-label="Zamknij">×</button></div>
+<p>Każdy zapis tworzy nową kopię tekstu, źródła, parametrów i historii w tej przeglądarce. Plik GGUF pozostaje na dysku. Inne osoby używające tego profilu mogą odczytać zapis.</p>
+<label for="projectName">Nazwa projektu</label>
+<div class="row"><input type="text" id="projectName" maxlength="64" placeholder="Np. Porównanie rowerów" autocomplete="off">
+<button id="store" class="accent">Zapisz kopię</button></div>
+<small id="notice" role="status"></small><div id="catalog"></div></dialog>
+<dialog id="comparison">
+<div class="heading"><h2>Porównanie prób</h2><button data-close aria-label="Zamknij">×</button></div>
+<p id="difference"></p>
+<div class="pair"><div><label for="left">Próba A</label><select id="left"></select><article id="first"></article></div>
+<div><label for="right">Próba B</label><select id="right"></select><article id="second"></article></div></div>
+</dialog>
 </body></html>

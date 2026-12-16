@@ -48,6 +48,9 @@ def verify(browser, site, models, width):
     page.fill("#prompt", "The capital of France is")
     page.select_option("#limit", "8")
     page.locator("#temp").press("Home")
+    if width == 390:
+        page.select_option("#backend", "gpu")
+        page.evaluate("Object.defineProperty(navigator,'gpu',{value:undefined})")
     for path in models:
         page.set_input_files("#file", path)
         page.locator("#run:enabled").wait_for()
@@ -65,7 +68,11 @@ def verify(browser, site, models, width):
         assert (
             run["answer"] == page.inner_text("#completion") and run["state"] == "done"
         )
-        assert len(run["intervalMs"]) <= 8
+        assert run["count"] == run["usage"]["completion_tokens"] <= 8
+        assert run["source"] is None
+        if width == 390:
+            assert run["requested"] == "gpu" and run["backend"] == "WASM · CPU"
+            expect(page.locator("#load")).to_contain_text("generuje CPU")
         print(
             width,
             page.inner_text("#meta"),
@@ -81,12 +88,86 @@ def verify(browser, site, models, width):
     page.click("#history")
     expect(page.locator("#list article")).to_have_count(1 + 2 * len(models))
     page.keyboard.press("Escape")
+    page.click("#documents")
+    page.set_input_files(
+        "#docFile", {"name": "bad.txt", "mimeType": "text/plain", "buffer": b"\xff"}
+    )
+    expect(page.locator("#ranking")).to_contain_text("UTF-8")
+    page.set_input_files(
+        "#docFile",
+        {
+            "name": "notes.md",
+            "mimeType": "text/markdown",
+            "buffer": b"LOCAL-EXAMPLE\nSecond line",
+        },
+    )
+    page.fill("#query", "LOCAL")
+    expect(page.locator("#best")).to_have_text("LOCAL-EXAMPLE")
+    page.click("#example")
+    expect(page.locator("#best")).to_contain_text("R-17")
+    page.click("#use")
+    page.fill("#prompt", "unrelated")
+    page.click("#run")
+    expect(page.locator("#error")).to_contain_text(
+        "Brak pasującego" if models else "GGUF"
+    )
+    page.fill("#prompt", "What is the code of the purple bicycle?")
+    if models:
+        page.select_option("#limit", "32")
+        page.click("#run")
+        page.locator("#run:enabled").wait_for()
+        assert page.is_hidden("#error"), page.inner_text("#error")
+        with page.expect_download() as downloaded:
+            page.click("#save")
+        result = json.loads(Path(downloaded.value.path()).read_text())
+        assert result["source"]["number"] == 1
+        assert "R-17" in result["source"]["content"] and "R-22" not in json.dumps(
+            result
+        )
+        assert result["limit"] == 32
+        print("RAG", width, "R-17" in result["answer"], flush=True)
+        page.click("#documents")
+        page.click("#plain")
+        page.click("#run")
+        page.locator("#run:enabled").wait_for()
+        page.click("#compare")
+        expect(page.locator("#difference")).to_contain_text("kontekst")
+        expect(page.locator("#first")).to_contain_text("R-17")
+        expect(page.locator("#second")).to_contain_text("Bez RAG")
+        page.keyboard.press("Escape")
+        page.click("#documents")
+        page.click("#use")
+    count = page.inner_text("#count")
+    page.click("#projects")
+    page.fill("#projectName", "<b>test</b>")
+    page.click("#store:enabled")
+    expect(page.locator("#catalog strong")).to_have_text("<b>test</b>")
+    page.keyboard.press("Escape")
     page.click("#reset")
     page.locator("#run:enabled").wait_for()
     expect(page.locator("#count")).to_have_text("0")
     assert page.inner_text("#device") == "CPU"
     assert not errors, errors
     assert not requests, requests
+    assert not page.input_value("#corpus")
+    context.set_offline(False)
+    page.close()
+    page = context.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(site, wait_until="networkidle")
+    context.set_offline(True)
+    page.on("request", lambda r: requests.append(r.resource_type))
+    expect(page.locator("#count")).to_have_text("0")
+    page.on("dialog", lambda d: d.accept())
+    page.click("#projects")
+    page.locator("#catalog button").first.click()
+    expect(page.locator("#count")).to_have_text(count)
+    expect(page.locator("#excerpt")).to_contain_text("R-17")
+    assert page.inner_text("#device") == "CPU"
+    page.click("#projects")
+    page.locator("#catalog button").last.click()
+    expect(page.locator("#notice")).to_contain_text("Brak zapisanych")
+    assert not errors and not requests, (errors, requests)
     print("Offline OK", width, flush=True)
     context.close()
 

@@ -2,6 +2,10 @@ import {Wllama} from "./engine.js";
 import {binary} from "./runtime.js";
 import {inspect, sample, simulate} from "./gguf.js";
 
+import {DOCUMENT_LIMIT, prepare, projectStore, notes} from "./experiments.js";
+import {adapter, allocation, sampleDevice} from "./compute.js";
+
+let documentText="",rag=false,device=null,requested="cpu",draw=0;
 const el = id => document.getElementById(id);
 const text = (id, value) => { el(id).textContent = value; };
 const format = (n, digits=2) => n.toFixed(digits).replace(".", ",");
@@ -21,7 +25,8 @@ function error(message="") {
   el("error").hidden = !message;
 }
 function controls() {
-  for (const id of ["open","run","prompt","limit","temp"]) el(id).disabled = busy || loading;
+  for (const id of ["open","run","prompt","limit","temp","projects","documents","backend"]) el(id).disabled = busy || loading;
+  el("compare").disabled = runs.length<2 || busy || loading;
   el("stop").disabled = !busy;
   el("reset").disabled = busy || loading;
   el("save").disabled = !last || busy;
@@ -59,6 +64,7 @@ function nextCharacter(input,temperature) {
 const demo = Float32Array.from([...transitions].filter(([key])=>key.length===2)
   .flatMap(([,a])=>Array.from(a,x=>x/a.reduce((s,n)=>s+n,0))));
 function showDemo() {
+  device?.close();device=null;requested="cpu";
   const t = {id:"Prawdopodobieństwa znaków",format:"F32",shape:[alphabet.length,demo.length/alphabet.length],total:demo.length};
   model={name:"Model demonstracyjny",tensors:[t]};
   text("model",model.name);
@@ -100,9 +106,25 @@ async function refresh() {
     text("rmse","—");
   }
 }
-function paint() {
+async function paint() {
+  const seq=++draw;
   if (!weights) return;
-  const {rounded,peak,error:rmse}=simulate(weights,Number(el("bits").value));
+  const bits=Number(el("bits").value);
+  let {rounded,peak,error:rmse}=simulate(weights,bits);
+  let used=false;
+  if (device && bits && peak) {
+    try {
+      const result=await device.calculate(weights,peak/(2**(bits-1)-1));
+      if (seq!==draw || !weights) return;
+      if (result.every((x,i)=>Math.abs(x-rounded[i])<=peak*1e-6)) {
+        rounded=result;
+        rmse=Math.sqrt(result.reduce((sum,x,i)=>sum+(x-weights[i])**2,0)/result.length);
+        used=true;
+      }
+    } catch { /* The CPU reference remains valid after device loss. */ }
+  }
+  if (seq!==draw || !weights) return;
+  text("mapDevice",bits ? (used?"WebGPU":"CPU") : "");
   cells=rounded;
   columns=Math.min(64,cells.length);
   rows=Math.ceil(cells.length/columns);
@@ -124,7 +146,9 @@ el("matrix").onpointermove = event=>{
     Math.floor((event.clientX-bounds.left)*columns/bounds.width);
   if (i>=0 && i<cells.length) text("range","#"+(i+windowIndex*2048)+"  "+format(weights[i],5)+" → "+format(cells[i],5));
 };
-el("matrix").onpointerleave=paint;
+el("matrix").onpointerleave=()=>{
+  if (cells) text("range",format(Math.min(...cells),4)+" … "+format(Math.max(...cells),4));
+};
 el("tensor").onchange=()=>{windowIndex=0;refresh();};
 el("prev").onclick=()=>{windowIndex--;refresh();};
 el("next").onclick=()=>{windowIndex++;refresh();};
@@ -154,7 +178,7 @@ function clearOutput() {
 }
 const noop=()=>{};
 async function openFile(input) {
-  if (!input || busy || loading) return;
+  if (!input || busy || loading || document.querySelector("dialog[open]")) return;
   loading=true;
   controls();error();status("Odczyt",0);
   text("load","Czytam nagłówek…");
@@ -165,22 +189,38 @@ async function openFile(input) {
     const old=engine;
     engine=file=null;
     clearOutput();
-    if (old) await old.exit();
-    text("load","Ładuję do WebAssembly…");
+    if (old) await old.exit().catch(noop);
+    device?.close();device=null;
+    requested=el("backend").value;
+    const gpu=requested==="gpu" && !!(await adapter().catch(noop));
+    text("load",gpu?"Sprawdzam WebGPU…":"Ładuję do WebAssembly…");
     const bytes=Uint8Array.from(atob(binary),c=>c.charCodeAt(0));
-    const url=URL.createObjectURL(new Blob([bytes],{type:"application/wasm"}));
+    const wasm=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const url=URL.createObjectURL(new Blob([wasm],{type:"application/wasm"}));
+    async function start(useGPU) {
+      const buffers=allocation();
+      next=new Wllama({default:url},{logger:buffers.logger});
+      next.setCompat(null);
+      await next.loadModel([input],{n_ctx:512,n_batch:64,n_threads:1,n_parallel:1,n_gpu_layers:useGPU?999:0,seed:42});
+      return useGPU && buffers.confirmed();
+    }
+    let offloaded=false;
     try {
-      next=new Wllama({"single-thread/wllama.wasm":url},
-        {suppressNativeLog:true,logger:{log:noop,debug:noop,warn:noop,error:noop}});
-      await next.loadModel([input],{n_ctx:512,n_batch:64,n_threads:1,seed:42});
+      if (gpu) {
+        offloaded=await start(true).catch(()=>false);
+        if (!offloaded) await next?.exit().catch(noop);
+        device=await sampleDevice().catch(()=>null);
+      }
+      if (!offloaded) await start(false);
     } finally {URL.revokeObjectURL(url);}
     engine=next; file=input; model=parsed;
     text("model",model.name==="GGUF" ? file.name : model.name);
     text("meta",[model.architecture,format(file.size/1048576,1)+" MiB",model.tensors.length+" tensorów","GGUF v3"].filter(Boolean).join(" · "));
-    text("load","● Załadowano lokalnie");text("device","WASM · CPU");
+    text("load",requested==="gpu" && !offloaded ? "Brak potwierdzenia WebGPU · generuje CPU" : "● Załadowano lokalnie");
+    text("device",offloaded?"WASM · WebGPU":"WASM · CPU");
     text("mode","GGUF · kontekst 512");text("units","tokenów");text("rate","tokenów/s");
     text("limitLabel","Limit tokenów");
-    if (el("prompt").value==="Model językowy") el("prompt").value="The capital of France is";
+    if (!rag && el("prompt").value==="Model językowy") el("prompt").value="The capital of France is";
     setTensors();
   } catch {
     if (next) await next.exit().catch(noop);
@@ -193,14 +233,19 @@ async function generate() {
   if (busy || loading) return;
   const prompt=el("prompt").value;
   if (!prompt.trim()) return error("Wpisz początek tekstu.");
+  if (rag && !engine) return error("Do generowania z RAG otwórz plik GGUF.");
+  let prepared;
+  try { prepared=prepare(prompt,documentText,rag); } catch(e) {return error(e.message);}
+  const {input,source}=prepared;
   const temperature=Number(el("temp").value),limit=Number(el("limit").value);
   busy=true;signal=new AbortController();
   clearOutput();controls();error();status("Wejście",0);
-  text("prefix",prompt);text("completion","");
+  text("prefix",prompt+(source?"\n":""));text("completion","");
   el("completion").classList.add("live");
   el("cursor").hidden=false;
   const run={started:new Date().toISOString(),model:el("model").textContent,mode:file?"GGUF":"demo",
-    prompt,temperature,limit,unit:file?"token":"character",answer:"",intervalMs:[]};
+    filename:file?.name,size:file?.size,requested,backend:el("device").textContent,
+    prompt,source,temperature,limit,unit:file?"token":"character",answer:"",intervalMs:[]};
   const start=performance.now();
   let prev=start;
   function tick(value) {
@@ -216,12 +261,16 @@ async function generate() {
   const clock=setInterval(()=>text("duration",format((performance.now()-start)/1000)),80);
   try {
     if (engine) {
-      const tokens=await engine.tokenize(prompt,true);
-      if (tokens.length+limit+1>512) throw new RangeError();
+      const tokens=await engine.tokenize(input,{addSpecial:true});
+      if (tokens.length+limit>512) throw new RangeError();
       if (!signal.signal.aborted) {
         status("Generowanie",1);
-        await engine.createCompletion(prompt,{nPredict:limit,sampling:{temp:temperature},useCache:false,
-          abortSignal:signal.signal,onNewToken:(_,__,value)=>{if(!signal.signal.aborted) tick(value);}});
+        await engine.createCompletion({prompt:input,temperature,max_tokens:limit,seed:42,stream:true,
+          abortSignal:signal.signal,onData:chunk=>{
+            const choice=chunk.choices?.[0];
+            if (choice?.finish_reason===null && !signal.signal.aborted) tick(run.answer+choice.text);
+            if (chunk.usage) run.usage=chunk.usage;
+          }});
       }
     } else {
       status("Generowanie",1);
@@ -245,6 +294,9 @@ async function generate() {
   } finally {
     clearInterval(clock);
     run.durationMs=Math.round(performance.now()-start);
+    run.count=run.usage?.completion_tokens ?? run.intervalMs.length;
+    text("num",run.count);
+    text("speed",format(1000*run.count/Math.max(1,run.durationMs),1));
     text("duration",format(run.durationMs/1000));
     el("cursor").hidden=true;
     busy=false;controls();
@@ -260,8 +312,8 @@ el("history").onclick=()=>{
   for(const item of runs) {
     const row=document.createElement("article");
     const head=document.createElement("strong"),body=document.createElement("p"),save=document.createElement("button");
-    head.textContent=item.model+" · T "+format(item.temperature,1)+" · "+item.intervalMs.length+"/"+item.limit+" · "+(item.state==="done"?"zakończono":"zatrzymano");
-    body.textContent=item.prompt+item.answer;
+    head.textContent=item.model+" · T "+format(item.temperature,1)+" · "+item.count+"/"+item.limit+" · "+(item.state==="done"?"zakończono":"zatrzymano");
+    body.textContent=transcript(item);
     save.textContent="Pobierz JSON ↓";save.onclick=()=>download(item);
     row.append(head,body,save);list.append(row);
   }
@@ -276,13 +328,19 @@ document.ondragover=e=>e.preventDefault();
 document.ondrop=e=>{e.preventDefault();openFile(e.dataTransfer.files[0]);};
 el("help").onclick=()=>{el("instructions").showModal();el("instructions").scrollTop=0;};
 el("weightsHelp").onclick=()=>{el("instructions").showModal();el("simulation").scrollIntoView();};
-document.querySelectorAll("dialog button").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-el("reset").onclick=async()=>{
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+el("reset").onclick=()=>reset();
+async function reset(){
   if (busy || loading) return;
   loading=true;
   const old=engine;
   engine=file=null;
   runs.length=0;
+  documentText="";rag=false;
+  el("backend").value="cpu";
+  for (const id of ["projectName","corpus","query"]) el(id).value="";
+  for (const id of ["first","second","left","right","ranking","best","catalog","notice"]) el(id).replaceChildren();
+  text("workspace","Sesja tymczasowa");
   el("list").replaceChildren();
   text("count",0);
   el("prompt").value="Model językowy";
@@ -290,7 +348,7 @@ el("reset").onclick=async()=>{
   el("bits").value="0";
   el("temp").value="0.7";
   el("temp").oninput();
-  clearOutput(); error(); showDemo(); controls();
+  clearOutput(); error(); showDemo(); preview(); controls();
   if (old) await old.exit().catch(noop);
   loading=false;
   controls();status("Gotowy");
@@ -299,5 +357,144 @@ el("copy").onclick=async()=>{
   try {await navigator.clipboard.writeText(last.answer);text("copy","Skopiowano");}
   catch {error("Zaznacz tekst wyniku i skopiuj go ręcznie.");}
   setTimeout(()=>text("copy","Kopiuj"),1800);
+};
+
+function describe(source) {
+  return "Fragment "+source.number+" · BM25 "+format(source.score);
+}
+function preview() {
+  text("ragState",rag?"wł.":"wył.");
+  text("question",rag?"Pytanie do źródła":"Początek tekstu");
+  el("match").hidden=!rag;
+  text("excerpt","");text("matchLabel","");
+  if (!rag) return;
+  try {
+    const {source}=prepare(el("prompt").value,documentText,true);
+    text("matchLabel",describe(source));
+    text("excerpt",source.content);
+  } catch(e) {text("matchLabel",e.message);}
+}
+function rank() {
+  text("best","");
+  el("use").disabled=true;
+  try {
+    const {source}=prepare(el("query").value,el("corpus").value,true);
+    text("ranking",describe(source));
+    text("best",source.content);
+    el("use").disabled=false;
+  } catch(e) {text("ranking",e.message);}
+}
+el("documents").onclick=()=>{
+  el("corpus").value=documentText;
+  el("query").value=el("prompt").value;
+  rank();el("sources").showModal();
+};
+el("example").onclick=()=>{
+  el("corpus").value="The purple bicycle has the code R-17.\nThe green bicycle has the code R-22.\nThe car is parked outside.";
+  el("query").value="What is the code of the purple bicycle?";
+  rank();
+};
+el("prompt").oninput=preview;
+el("query").oninput=el("corpus").oninput=rank;
+el("import").onclick=()=>el("docFile").click();
+el("docFile").onchange=async e=>{
+  const doc=e.target.files[0];
+  e.target.value="";
+  if (!doc) return;
+  try {
+    if (doc.size>DOCUMENT_LIMIT || !/\.(txt|md)$/i.test(doc.name)) throw new Error();
+    const value=new TextDecoder("utf-8",{fatal:true}).decode(await doc.arrayBuffer());
+    if (value.includes("\0")) throw new Error();
+    if (!el("sources").open) return;
+    el("corpus").value=value;
+    rank();
+  } catch {
+    el("use").disabled=true;
+    text("ranking","Wybierz tekst UTF-8 w pliku TXT lub MD do 64 KiB.");
+    text("best","");
+  }
+};
+function applySource(enable) {
+  documentText=el("corpus").value;
+  el("prompt").value=el("query").value;
+  rag=enable;
+  preview();error();el("sources").close();
+}
+el("use").onclick=()=>applySource(true);
+el("plain").onclick=()=>applySource(false);
+function transcript(item) {
+  return (item.source?describe(item.source)+"\n"+item.source.content+"\n\n":"Bez RAG\n\n")+
+    item.prompt+"\n\n"+(item.answer || "Brak tekstu odpowiedzi");
+}
+function compare(){
+  const pair=[runs[el("left").value],runs[el("right").value]];
+  text("difference",pair[0]===pair[1]?"Wybierz dwie różne próby.":notes(...pair));
+  pair.forEach((item,i)=>{
+    const head=document.createElement("strong"),body=document.createElement("p");
+    head.textContent=[item.model,item.filename!==item.model && item.filename,item.size && format(item.size/1048576,1)+" MiB",
+      item.backend,"T "+format(item.temperature,1),item.count+"/"+item.limit+(item.mode==="demo"?" zn.":" tok."),
+      item.durationMs+" ms",item.state==="stopped"?"zatrzymano":""].filter(Boolean).join(" · ");
+    body.textContent=transcript(item);
+    el(i?"second":"first").replaceChildren(head,body);
+  });
+}
+el("compare").onclick=()=>{
+  for (const id of ["left","right"]) {
+    el(id).replaceChildren(...runs.map((item,i)=>new Option("#"+(runs.length-i)+" · "+(item.filename || item.model)+(item.source?" · RAG":""),i)));
+  }
+  el("left").value="1";compare();el("comparison").showModal();
+};
+el("left").onchange=el("right").onchange=compare;
+
+async function restore(snapshot) {
+  if (!confirm("Zastąpić bieżącą sesję zapisaną kopią i zamknąć otwarty model?")) return;
+  el("library").close();
+  await reset();
+  for (const id of ["prompt","limit","temp","backend","bits"]) el(id).value=snapshot[id];
+  el("temp").oninput();paint();
+  documentText=snapshot.documentText;rag=snapshot.rag;
+  preview();runs.push(...snapshot.runs);text("count",runs.length);
+  el("projectName").value=snapshot.name;
+  text("workspace",snapshot.name);
+  if (snapshot.filename) text("load","Otwórz ponownie "+snapshot.filename);
+  controls();
+}
+async function library(action) {
+  el("store").disabled=true;
+  text("notice","");el("catalog").replaceChildren();
+  try {
+    const db=projectStore(window.indexedDB);
+    if (action) await action(db);
+    const snapshots=await db.list();
+    if (!snapshots.length) text("notice","Brak zapisanych projektów.");
+    for (const snapshot of snapshots.sort((a,b)=>b.created-a.created)) {
+      const row=document.createElement("article");
+      const title=document.createElement("strong"),details=document.createElement("p");
+      title.textContent=snapshot.name;
+      details.textContent=new Date(snapshot.created).toLocaleString("pl")+" · prób "+snapshot.runs.length;
+      const load=document.createElement("button"),remove=document.createElement("button");
+      load.textContent="Otwórz";load.onclick=()=>restore(snapshot);
+      remove.textContent="Usuń";
+      remove.onclick=()=>{
+        if (confirm("Usunąć zapis „"+snapshot.name+"” z tej przeglądarki?")) library(db=>db.remove(snapshot.id));
+      };
+      row.append(title,details,load,remove);
+      el("catalog").append(row);
+    }
+  } catch {text("notice","Baza IndexedDB niedostępna lub pełna. Sprawdź ustawienia przeglądarki.");}
+  finally {el("store").disabled=false;}
+}
+el("projects").onclick=()=>{el("library").showModal();library();};
+el("library").onclose=()=>el("catalog").replaceChildren();
+el("store").onclick=()=>{
+  const name=el("projectName").value.trim();
+  if (!name) return text("notice","Wpisz nazwę projektu.");
+  library(async db=>{
+    const snapshot={id:crypto.randomUUID(),name,created:Date.now(),documentText,rag,filename:file?.name,runs:[...runs]};
+    for (const id of ["prompt","limit","temp","backend","bits"]) snapshot[id]=el(id).value;
+    await db.add(snapshot);
+    text("workspace",name);
+    text("notice","Zapisano kopię w przeglądarce.");
+  });
 };
 showDemo();controls();clearOutput();

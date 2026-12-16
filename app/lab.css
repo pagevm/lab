@@ -95,3 +95,37 @@ h2{font-size:16px;gap:8px}h2 small{font-size:11px}
 #run{min-width:105px}footer{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){#cursor{animation:none}}
+.backend{display:flex;align-items:center;font-size:12px;gap:8px;color:var(--muted);margin:0 0 0 6px}
+.backend select{padding:7px;min-width:122px}
+.toolbelt{display:flex;align-items:center;gap:8px;margin:0 0 16px}
+.toolbelt button{font-size:13px;padding:7px 13px}
+.toolbelt b{margin-left:5px;color:var(--mint);font:12px var(--mono)}
+#workspace{font:12px var(--mono);color:var(--muted);margin-left:auto;max-width:37%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#match{margin-top:7px;overflow-wrap:anywhere;font-size:13px;color:var(--mint)}
+summary{cursor:pointer}
+#match p{margin:8px 0 0;white-space:pre-wrap;color:var(--text)}
+dialog label{margin-top:15px}
+dialog textarea{min-height:60px;font-size:14px}
+dialog .row{margin:6px 0 14px;flex-wrap:wrap;gap:8px}
+dialog small{margin:10px 0;color:var(--mint)}
+#best{border-left:2px solid var(--mint);padding-left:12px;max-height:160px;overflow:auto}
+#best:empty{display:none}
+#projectName{min-width:150px;flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0}
+#catalog article{border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+#comparison{width:min(94%,880px)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.pair select{width:100%}
+.pair article{overflow-wrap:anywhere}
+.pair p,#list p{white-space:pre-wrap;max-height:220px;overflow:auto}
+.pair strong{font:12px/1.5 var(--mono);color:var(--mint)}
+.pair article{margin-top:12px}
+#instructions img{display:block;width:100%;margin:12px auto;border-radius:9px}
+@media(max-width:900px){.backend{font-size:0;gap:0}.source{flex-wrap:wrap}}
+@media(max-width:610px){
+.toolbelt{flex-wrap:wrap;gap:5px}.toolbelt button{font-size:12px;padding:8px}
+#workspace{max-width:100%;margin-left:0}
+.backend{margin:0 0 0 auto}.backend select{padding:6px;font-size:12px}
+.source>div:nth-child(2){width:100%}.source .cube{display:none}
+#load{margin-left:0;max-width:50%;font-size:11px;text-align:left}
+.pair{grid-template-columns:minmax(0,1fr)}
+}
