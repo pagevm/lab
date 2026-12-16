@@ -130,6 +130,9 @@
 <dialog id="library">
 <div class="heading"><h2>Projekty lokalne</h2><button data-close aria-label="Zamknij">×</button></div>
 <p>Każdy zapis tworzy nową kopię tekstu, źródła, parametrów i historii w tej przeglądarce. Plik GGUF pozostaje na dysku. Inne osoby używające tego profilu mogą odczytać zapis.</p>
+<p>Aktywny zakres <strong id="activeScope">scope://onitok.com/onitok/local</strong></p><label for="scope">Zakres pracy lokalnej · WellManifest</label>
+<div class="row"><input type="text" id="scope" value="scope://onitok.com/onitok/local" maxlength="327" autocomplete="off" spellcheck="false"><button id="switchScope">Zmień zakres</button></div>
+<p>Po projekcie możesz podać przestrzeń i nazwę użytkownika. Zmiana czyści bieżącą sesję. Zakres porządkuje dane lokalne i nie przyznaje dostępu w PersonAuth.</p>
 <label for="projectName">Nazwa projektu</label>
 <div class="row"><input type="text" id="projectName" maxlength="64" placeholder="Np. Porównanie rowerów" autocomplete="off">
 <button id="store" class="accent">Zapisz kopię</button></div>

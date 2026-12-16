@@ -4,9 +4,10 @@ import {models} from "./models.js";
 import {selection} from "./remote.js";
 import {inspect, sample, simulate, LIMIT} from "./gguf.js";
 
-import {DOCUMENT_LIMIT, prepare, projectStore, notes} from "./experiments.js";
+import {DOCUMENT_LIMIT, prepare, projectStore, notes, context, accepts, LOCAL} from "./experiments.js";
 import {adapter, allocation, sampleDevice} from "./compute.js";
 
+let active=LOCAL, libraryRevision=0;
 let documentText="",rag=false,device=null,requested="cpu",draw=0;
 const el = id => document.getElementById(id);
 const text = (id, value) => { el(id).textContent = value; };
@@ -35,6 +36,7 @@ function controls() {
   el("copy").disabled = !last?.answer || busy;
 }
 function download(run) {
+  if(!accepts(run,active))return error("Niezgodny zakres próby.");
   const blob = new Blob([JSON.stringify(run,null,2)], {type:"application/json"});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -247,7 +249,7 @@ async function generate() {
   text("prefix",prompt+(source?"\n":""));text("completion","");
   el("completion").classList.add("live");
   el("cursor").hidden=false;
-  const run={started:new Date().toISOString(),model:el("model").textContent,mode:file?"GGUF":"demo",
+  const run={...context(active),started:new Date().toISOString(),model:el("model").textContent,mode:file?"GGUF":"demo",
     filename:file?.name,size:file?.size,provenance,requested,backend:el("device").textContent,
     prompt,source,temperature,limit,unit:file?"token":"character",answer:"",intervalMs:[]};
   const start=performance.now();
@@ -344,7 +346,7 @@ async function reset(){
   el("backend").value="cpu";
   for (const id of ["projectName","corpus","query"]) el(id).value="";
   for (const id of ["first","second","left","right","ranking","best","catalog","notice"]) el(id).replaceChildren();
-  text("workspace","Sesja tymczasowa");
+  text("workspace",active);
   el("list").replaceChildren();
   text("count",0);
   el("prompt").value="Model językowy";
@@ -451,25 +453,41 @@ el("compare").onclick=()=>{
 el("left").onchange=el("right").onchange=compare;
 
 async function restore(snapshot) {
+  if(busy||loading||!accepts(snapshot,active)||!snapshot.runs.every(run=>accepts(run,active)))return;
   if (!confirm("Zastąpić bieżącą sesję zapisaną kopią i zamknąć otwarty model?")) return;
   el("library").close();
   await reset();
   for (const id of ["prompt","limit","temp","backend","bits"]) el(id).value=snapshot[id];
   el("temp").oninput();paint();
   documentText=snapshot.documentText;rag=snapshot.rag;
-  preview();runs.push(...snapshot.runs);text("count",runs.length);
+  preview();runs.push(...snapshot.runs.map(run=>({...run,...context(active)})));text("count",runs.length);
   el("projectName").value=snapshot.name;
   text("workspace",snapshot.name);
   if (snapshot.filename) text("load","Otwórz ponownie "+snapshot.filename);
   controls();
 }
+el("switchScope").onclick=async()=>{
+  if(loading||busy||el("store").disabled)return;
+  let next;
+  try {next=context(el("scope").value).scope;}
+  catch {return text("notice","Użyj scope://domena/organizacja/projekt[/przestrzen[/uzytkownik]].");}
+  if(next===active||!confirm("Zamknąć model i wyczyścić niezapisane dane tej sesji?"))return;
+  el("library").close();
+  await reset();
+  active=next;
+  text("activeScope",active);
+  text("workspace",active);
+  el("projects").click();
+};
 async function library(action) {
+  const revision=++libraryRevision;
   el("store").disabled=true;
   text("notice","");el("catalog").replaceChildren();
   try {
-    const db=projectStore(window.indexedDB);
+    const db=projectStore(window.indexedDB,active);
     if (action) await action(db);
     const snapshots=await db.list();
+    if(revision!==libraryRevision||!el("library").open)return;
     if (!snapshots.length) text("notice","Brak zapisanych projektów.");
     for (const snapshot of snapshots.sort((a,b)=>b.created-a.created)) {
       const row=document.createElement("article");
@@ -480,23 +498,24 @@ async function library(action) {
       load.textContent="Otwórz";load.onclick=()=>restore(snapshot);
       remove.textContent="Usuń";
       remove.onclick=()=>{
-        if (confirm("Usunąć zapis „"+snapshot.name+"” z tej przeglądarki?")) library(db=>db.remove(snapshot.id));
+        if (accepts(snapshot,active) && confirm("Usunąć zapis „"+snapshot.name+"” z tej przeglądarki?")) library(db=>db.remove(snapshot.id));
       };
       row.append(title,details,load,remove);
       el("catalog").append(row);
     }
   } catch {text("notice","Baza IndexedDB niedostępna lub pełna. Sprawdź ustawienia przeglądarki.");}
-  finally {el("store").disabled=false;}
+  finally {if(revision===libraryRevision) el("store").disabled=false;}
 }
-el("projects").onclick=()=>{el("library").showModal();library();};
-el("library").onclose=()=>el("catalog").replaceChildren();
+el("projects").onclick=()=>{el("scope").value=active;el("library").showModal();library();};
+el("library").onclose=()=>{if(!el("library").open){libraryRevision++;el("catalog").replaceChildren();}};
 el("store").onclick=()=>{
   const name=el("projectName").value.trim();
   if (!name) return text("notice","Wpisz nazwę projektu.");
   library(async db=>{
-    const snapshot={id:crypto.randomUUID(),name,created:Date.now(),documentText,rag,filename:file?.name,runs:[...runs]};
+    const snapshot={...context(active),id:crypto.randomUUID(),name,created:Date.now(),documentText,rag,filename:file?.name,runs:[...runs]};
     for (const id of ["prompt","limit","temp","backend","bits"]) snapshot[id]=el(id).value;
     await db.add(snapshot);
+    if (snapshot.scope!==active)return;
     text("workspace",name);
     text("notice","Zapisano kopię w przeglądarce.");
   });

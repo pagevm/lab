@@ -70,6 +70,8 @@ def verify(browser, site, models, width):
         )
         assert run["count"] == run["usage"]["completion_tokens"] <= 8
         assert run["source"] is None
+        assert run["scope"] == "scope://onitok.com/onitok/local"
+        assert run["service_ref"] == "service://onitok.com/onitok/local/lab"
         if width == 390:
             assert run["requested"] == "gpu" and run["backend"] == "WASM · CPU"
             expect(page.locator("#load")).to_contain_text("generuje CPU")
@@ -165,6 +167,27 @@ def verify(browser, site, models, width):
     expect(page.locator("#excerpt")).to_contain_text("R-17")
     assert page.inner_text("#device") == "CPU"
     page.click("#projects")
+    page.fill("#scope", "scope://org/a/b/../other")
+    page.click("#switchScope")
+    expect(page.locator("#notice")).to_contain_text("Użyj scope")
+    for uri in [
+        "scope://onitok.com/team/demo/desk/ola",
+        "scope://onitok.com/team/demo/desk/ewa",
+        "scope://onitok.com/onitok/local",
+    ]:
+        page.fill("#scope", uri)
+        page.click("#switchScope")
+        expect(page.locator("#activeScope")).to_have_text(uri)
+        expect(page.locator("#count")).to_have_text("0")
+        assert not page.input_value("#corpus")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if not uri.endswith("/local"):
+            expect(page.locator("#notice")).to_contain_text("Brak zapisanych")
+            if uri.endswith("/ola"):
+                page.fill("#projectName", "private")
+                page.click("#store:enabled")
+                expect(page.locator("#catalog strong")).to_have_text("private")
+    expect(page.locator("#catalog strong")).to_have_text("<b>test</b>")
     page.locator("#catalog button").last.click()
     expect(page.locator("#notice")).to_contain_text("Brak zapisanych")
     assert not errors and not requests, (errors, requests)

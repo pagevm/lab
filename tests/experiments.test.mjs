@@ -48,3 +48,18 @@ test("offload claims require both model and compute allocations",()=>{
   logger.log("load_tensors: WebGPU0 model buffer size = 98.87 MiB");
   assert.equal(confirmed(),true);
 });
+
+import {context, accepts, LOCAL} from "../app/experiments.mjs";
+test("scope and service references are exact at each tier",()=>{
+  for(const scope of ["scope://d/o/p","scope://d/o/p/w","scope://d/o/p/w/u"]){
+    const c=context(scope);
+    assert.equal(c.service_ref,scope.replace("scope:", "service:")+"/lab");
+    assert.ok(accepts(c,scope));
+    assert.ok(!accepts(c,scope+"/else"));
+    assert.ok(!accepts({...c,service_ref:c.service_ref+"b"},scope));
+  }
+  assert.ok(accepts({},LOCAL));
+  assert.ok(!accepts({},"scope://d/o/p"));
+  for (const uri of ["scope://d/o","scope://d/o/p/pa_user","scope://d/o/p/u/v/z","scope://d/o/p ","scope://d/o/sk-test","scope://d/o/p//u"])
+    assert.throws(()=>context(uri));
+});
