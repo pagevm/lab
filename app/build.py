@@ -33,12 +33,15 @@ def build(dest, archive=None):
         "remote.mjs",
         "gguf.mjs",
         "experiments.mjs",
+        "scope.mjs",
         "compute.mjs",
         "licenses.txt",
         "icon.svg",
         "comparison.png",
     ):
         content = (HERE / name).read_bytes()
+        if name == "experiments.mjs":
+            content = content.replace(b"./scope.mjs", b"./scope.js")
         if name == "index.html":
             icon = base64.b64encode((HERE / "icon.svg").read_bytes())
             content = content.replace(

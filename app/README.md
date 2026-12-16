@@ -74,3 +74,9 @@ W lokalnej próbie Chrome z 16 grudnia 2026 r. trzy pliki SmolLM2 135M (mieszane
 Wybór WebGPU obowiązuje od następnego otwarcia modelu. Silnik próbuje przenieść warstwy na GPU, gdy wykryje odpowiedni adapter. Przy braku potwierdzenia buforów modelu i obliczeń w dzienniku silnika ponownie otwiera model na CPU. Taka kontrola jest celowo zachowawcza i zależy od formatu logów wllama. Mapa przy 2, 4 i 8 bitach może osobno użyć procedury obliczeniowej WGSL. Wynik wraca do przeglądarki i jest porównywany z CPU przed wyświetleniem. Nie ma gwarancji przyspieszenia.
 
 W teście lokalnym na RTX 4060 z eksperymentalną obsługą WebGPU w Chrome potwierdzono obliczenia mapy 4-bitowej. Silnik raportował przeniesienie warstw, ale przydzielił bufory CPU. Do generowania użyto WASM na CPU. W zwykłym bezokienkowym Chrome w tym środowisku adapter był niedostępny.
+
+## Zakres lokalny
+
+W panelu **Projekty** wpisz np. `scope://onitok.com/team/demo/desk/ola`. Po potwierdzeniu Lab zamknie model, wyczyści historię, formularz i źródła RAG oraz przełączy bazę IndexedDB. Zapisz pracę przed zmianą. Po odświeżeniu wrócisz do `scope://onitok.com/onitok/local`, gdzie pozostają starsze zapisy. Wróć do innego zakresu, wpisując ten sam adres. Eksport próby zawiera jej zakres i adres usługi Lab.
+
+To lokalny podział danych w jednym profilu przeglądarki. Użytkownik tego profilu może ponownie wybrać dowolny zakres. Sam adres nie dowodzi tożsamości PersonAuth i nie nadaje uprawnień TellMesh. Do pracy poufnej używaj oddzielnych profili systemu i przeglądarki. Parser pochodzi z wellmanifest/scope, źródło i licencję zapisano w licenses.txt.

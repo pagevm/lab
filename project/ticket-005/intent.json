@@ -1,0 +1,32 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-005",
+  "summary": "Isolate Onitok Lab projects, RAG and actions with canonical WellManifest scope",
+  "workstream": "application",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-005/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "app/README.md",
+    "app/build.py",
+    "app/experiments.mjs",
+    "app/index.html",
+    "app/lab.js",
+    "app/licenses.txt",
+    "app/scope.mjs",
+    "tests/browser.py",
+    "tests/experiments.test.mjs"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}

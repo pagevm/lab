@@ -58,11 +58,31 @@ export function prepare(question, document, enabled) {
   return {input, source};
 }
 
-export function projectStore(factory) {
+import {parseScope, assertSecretFree} from "./scope.mjs";
+
+export const LOCAL="scope://onitok.com/onitok/local";
+export function context(uri) {
+  const scope=parseScope(uri);
+  if (scope.uri!==uri) throw new Error("Niekanoniczny zakres.");
+  assertSecretFree(scope.segments);
+  return {scope:uri,service_ref:"service://"+scope.path+"/lab"};
+}
+
+export function accepts(record,uri) {
+  if (!record || typeof record!=="object") return false;
+  if (!("scope" in record) && !("service_ref" in record)) return uri===LOCAL;
+  return record.scope===uri && record.service_ref===context(uri).service_ref;
+}
+
+export function projectStore(factory,uri=LOCAL) {
+  const binding=context(uri);
+  // Keep the original database only for legacy, unscoped local projects.
+  const name=uri===LOCAL?"onitok-lab":"onitok-lab:"+uri;
+  const valid=value=>accepts(value,uri) && Array.isArray(value.runs) && value.runs.every(run=>accepts(run,uri));
   function transaction(mode, action) {
     return new Promise((resolve,reject)=>{
       if (!factory) return reject(new Error("IndexedDB unavailable"));
-      const open = factory.open("onitok-lab",1);
+      const open = factory.open(name,1);
       open.onupgradeneeded = () => open.result.createObjectStore("projects",{keyPath:"id"});
       open.onerror = () => reject(open.error);
       open.onsuccess = () => {
@@ -78,9 +98,16 @@ export function projectStore(factory) {
     });
   }
   return {
-    add: value => transaction("readwrite",store=>store.add(value)),
-    list: () => transaction("readonly",store=>store.getAll()),
-    remove: id => transaction("readwrite",store=>store.delete(id)),
+    async add(value) {
+      if (!valid(value)) throw new Error("Niezgodny zakres projektu.");
+      return transaction("readwrite",store=>store.add({...value,...binding}));
+    },
+    list: async () => (await transaction("readonly",store=>store.getAll())).filter(valid),
+    remove: id => transaction("readwrite",store=>{
+      const read=store.get(id);
+      read.onsuccess=()=>{if(valid(read.result)) store.delete(id);};
+      return read;
+    }),
   };
 }
 
