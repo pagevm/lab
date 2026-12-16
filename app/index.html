@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src blob:; style-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Onitok Lab · Model w przeglądarce</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="lab.css">
+<script type="module" src="lab.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img src="icon.svg" width="35" height="35" alt="">onitok <b>lab</b></div>
+<span class="local"><i></i> Lokalnie w przeglądarce</span>
+<button id="help">Jak to działa?</button>
+<button id="history">Historia <b id="count">0</b></button>
+</div></header>
+<main class="wrap">
+<section class="top">
+<div><p class="label">PRACOWNIA / 01</p><h1>Eksperyment z modelem</h1></div>
+<div class="actions"><button id="reset">Wyczyść sesję</button>
+<button id="open" class="accent" disabled><span aria-hidden="true">＋</span> Otwórz GGUF</button>
+<input hidden id="file" type="file" accept=".gguf"></div>
+</section>
+<div class="source" id="drop">
+<div class="cube" aria-hidden="true">◇</div>
+<div><strong id="model">Model demonstracyjny</strong><small id="meta">Start laboratorium…</small></div>
+<div id="load" role="status">Przygotowanie…</div>
+</div>
+<noscript>Obliczenia w przeglądarce wymagają JavaScript.</noscript>
+<p id="error" role="alert" hidden></p>
+<div class="grid">
+<section>
+<h2><span>01</span> Dane wejściowe <small id="device">CPU</small></h2>
+<label for="prompt">Początek tekstu</label>
+<textarea id="prompt" rows="3" maxlength="1200" spellcheck="false" autocomplete="off">Model językowy</textarea>
+<div class="params"><div>
+<label for="temp">Temperatura <output id="tempOut">0,7</output></label>
+<input id="temp" type="range" min="0" max="1.5" step="0.1" value="0.7">
+</div><div><label for="limit" id="limitLabel">Limit znaków</label>
+<select id="limit"><option>8</option><option>16</option><option selected>32</option><option>64</option><option>128</option></select></div></div>
+<div class="row"><button id="run" class="accent" disabled>▶　Generuj</button>
+<button id="stop" disabled>◼　Zatrzymaj</button></div>
+</section>
+<section>
+<h2><span>02</span> Mapa wag <small id="shape"></small></h2>
+<div class="choices"><select id="tensor" aria-label="Tensor"></select>
+<select id="bits" aria-label="Symulowana precyzja">
+<option value="0">Źródło</option><option value="8">8 bitów</option><option value="4">4 bity</option><option value="2">2 bity</option></select></div>
+<canvas id="matrix" width="960" height="260" aria-label="Wartości próbki wag. Turkus oznacza wartości ujemne, limonka dodatnie."></canvas>
+<div class="mapInfo"><span id="range"></span><span id="rmse"></span></div>
+<div class="pages"><button id="prev" aria-label="Poprzednia próbka">←</button><small id="page"></small><button id="next" aria-label="Następna próbka">→</button>
+<button class="subtle" id="weightsHelp">O symulacji ↗</button></div>
+</section>
+<section>
+<h2><span>03</span> Przebieg <small id="phase">Gotowy</small></h2>
+<div class="flow" aria-label="Etapy generacji"><span>Wejście</span><b>→</b><span>Obliczenia</span><b>→</b><span>Wynik</span></div>
+<div class="metrics">
+<div><strong id="num">0</strong><small id="units">znaków</small></div>
+<div><strong id="speed">—</strong><small id="rate">znaków/s</small></div>
+<div><strong id="duration">0,00</strong><small>sekundy</small></div></div>
+<canvas id="timing" width="980" height="116" aria-label="Czasy kolejnych kroków generowania"></canvas>
+<small id="timingLabel">Wykres czasu między kolejnymi krokami · ms</small>
+</section>
+<section>
+<h2><span>04</span> Generowany tekst <button id="copy" disabled>Kopiuj</button></h2>
+<div id="result" tabindex="0"><span id="prefix"></span><span id="completion">Naciśnij „Generuj”, aby obserwować wynik na żywo.</span><span id="cursor" hidden>▍</span></div>
+<div class="row bottom"><small id="mode">Demonstracja · model znakowy</small>
+<button id="save" disabled>Pobierz JSON ↓</button></div>
+</section>
+</div>
+<footer><span>Onitok Lab · 0.1</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
+</main>
+<dialog id="instructions">
+<div class="heading"><h2>Jak działa Lab</h2><button aria-label="Zamknij">×</button></div>
+<h3>1. Wypróbuj model znakowy</h3>
+<p>W trybie demonstracyjnym model uczy się z kilku polskich zdań i wybiera kolejne znaki na podstawie dwóch poprzednich. Zmień temperaturę i porównaj teksty. Demo celowo opóźnia każdy krok o 55 ms, aby pokazać pracę modelu. Przy zerze wybiera najczęstszy znak.</p>
+<h3>2. Otwórz plik z dysku</h3>
+<p>Wybierz zaufany, pojedynczy GGUF v3 do 768 MiB lub upuść go w oknie. Zacznij od SmolLM2 135M. Obsługiwane typy wag to F32, F16, BF16, Q8_0, Q6_K, Q5_0, Q4_K i Q4_0. Limit nagłówka wynosi 16 MiB. Architektura musi być obsługiwana przez silnik wllama. Pamięć potrzebna do uruchomienia przekracza rozmiar pliku.</p>
+<p>Generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Użyj krótkiego początku zdania w języku modelu. To uzupełnianie tekstu bez szablonu czatu. Duże modele 8B wymagają innego środowiska.</p>
+<h3 id="simulation">3. Obejrzyj próbkę</h3>
+<p>Wybierz tensor i okno do 2048 kolejnych wag. Turkus oznacza liczby ujemne, limonka dodatnie. Jasność pokazuje wartość bezwzględną względem maksimum próbki. Najedź na pole, żeby odczytać liczbę.</p>
+<p>Wybór 2, 4 lub 8 bitów symuluje symetryczne zaokrąglenie na jednej skali. RMSE mierzy różnicę względem wartości odczytanych z pliku. Zmienia się wyłącznie wizualizowana próbka. Generowanie korzysta z oryginalnego modelu.</p>
+<h3>4. Porównaj próby</h3>
+<p>Po pobraniu aplikacji możesz odłączyć sieć. Historia obejmuje ostatnich 12 prób w pamięci karty. Wyeksportowany plik JSON zawiera również tekst i parametry. „Wyczyść sesję” zamyka model i usuwa historię z karty. Zachowane pobrania pozostają na dysku.</p>
+</dialog>
+<dialog id="runs"><div class="heading"><h2>Historia sesji</h2><button aria-label="Zamknij">×</button></div><div id="list"></div></dialog>
+</body></html>
