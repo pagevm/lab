@@ -16,6 +16,7 @@ Otwórz http://127.0.0.1:8200/. Każde wydanie wymaga nowej ścieżki. Generator
 ## Kontrola
 
 ```sh
+python3 -m pip install -r tests/requirements.txt
 node --test tests/gguf.test.mjs
 python3 tests/browser.py .subactor/recovery/onitok-release-001 /ścieżka/do/modelu.gguf
 ```
