@@ -1,6 +1,8 @@
 import {Wllama} from "./engine.js";
 import {binary} from "./runtime.js";
-import {inspect, sample, simulate} from "./gguf.js";
+import {models} from "./models.js";
+import {selection} from "./remote.js";
+import {inspect, sample, simulate, LIMIT} from "./gguf.js";
 
 import {DOCUMENT_LIMIT, prepare, projectStore, notes} from "./experiments.js";
 import {adapter, allocation, sampleDevice} from "./compute.js";
@@ -25,7 +27,7 @@ function error(message="") {
   el("error").hidden = !message;
 }
 function controls() {
-  for (const id of ["open","run","prompt","limit","temp","projects","documents","backend"]) el(id).disabled = busy || loading;
+  for (const id of ["open","remote","run","prompt","limit","temp","projects","documents","backend"]) el(id).disabled = busy || loading;
   el("compare").disabled = runs.length<2 || busy || loading;
   el("stop").disabled = !busy;
   el("reset").disabled = busy || loading;
@@ -63,7 +65,9 @@ function nextCharacter(input,temperature) {
 }
 const demo = Float32Array.from([...transitions].filter(([key])=>key.length===2)
   .flatMap(([,a])=>Array.from(a,x=>x/a.reduce((s,n)=>s+n,0))));
+let provenance=null;
 function showDemo() {
+  provenance=null;
   device?.close();device=null;requested="cpu";
   const t = {id:"Prawdopodobieństwa znaków",format:"F32",shape:[alphabet.length,demo.length/alphabet.length],total:demo.length};
   model={name:"Model demonstracyjny",tensors:[t]};
@@ -177,7 +181,7 @@ function clearOutput() {
   graph([]);
 }
 const noop=()=>{};
-async function openFile(input) {
+async function openFile(input,originInfo=null) {
   if (!input || busy || loading || document.querySelector("dialog[open]")) return;
   loading=true;
   controls();error();status("Odczyt",0);
@@ -213,9 +217,9 @@ async function openFile(input) {
       }
       if (!offloaded) await start(false);
     } finally {URL.revokeObjectURL(url);}
-    engine=next; file=input; model=parsed;
+    engine=next; file=input; provenance=originInfo; model=parsed;
     text("model",model.name==="GGUF" ? file.name : model.name);
-    text("meta",[model.architecture,format(file.size/1048576,1)+" MiB",model.tensors.length+" tensorów","GGUF v3"].filter(Boolean).join(" · "));
+    text("meta",[model.architecture,format(file.size/1048576,1)+" MiB",model.tensors.length+" tensorów","GGUF v3",provenance?.host,provenance && (provenance.verified?"SHA-256 ✓":"bez weryfikacji SHA-256")].filter(Boolean).join(" · "));
     text("load",requested==="gpu" && !offloaded ? "Brak potwierdzenia WebGPU · generuje CPU" : "● Załadowano lokalnie");
     text("device",offloaded?"WASM · WebGPU":"WASM · CPU");
     text("mode","GGUF · kontekst 512");text("units","tokenów");text("rate","tokenów/s");
@@ -244,7 +248,7 @@ async function generate() {
   el("completion").classList.add("live");
   el("cursor").hidden=false;
   const run={started:new Date().toISOString(),model:el("model").textContent,mode:file?"GGUF":"demo",
-    filename:file?.name,size:file?.size,requested,backend:el("device").textContent,
+    filename:file?.name,size:file?.size,provenance,requested,backend:el("device").textContent,
     prompt,source,temperature,limit,unit:file?"token":"character",answer:"",intervalMs:[]};
   const start=performance.now();
   let prev=start;
@@ -497,4 +501,97 @@ el("store").onclick=()=>{
     text("notice","Zapisano kopię w przeglądarce.");
   });
 };
+
+const mib=n=>format(n/1048576,1)+" MiB";
+for (const m of models) {
+  el("provider").add(new Option(m.name+" · "+m.provider+" · "+mib(m.size),m.id));
+}
+let pending;
+function configure() {
+  const item=models.find(m=>m.id===el("provider").value);
+  el("address").value=item?.url || "";
+  el("checksum").value=item?.sha256 || "";
+  el("address").readOnly=el("checksum").readOnly=!!item;
+  validateSource();
+}
+function validateSource() {
+  el("fetchModel").disabled=true;
+  text("network","");
+  text("destination","");
+  if (!el("address").value.trim()) return;
+  try {
+    const data=selection(el("address").value,el("checksum").value,models);
+    text("destination",new URL(data.url).host+" · "+(data.size?mib(data.size):"do 768 MiB")+
+      (data.sha256?" · sprawdzę SHA-256":" · brak wzorca SHA-256"));
+    el("fetchModel").disabled=false;
+    return data;
+  } catch(e) {text("network",e.message);}
+}
+function finishTransfer() {
+  if (pending) {
+    clearTimeout(pending.timer);
+    pending.port.close();
+    pending.frame.remove();
+    pending=null;
+  }
+  for (const id of ["provider","address","checksum"]) el(id).disabled=false;
+  el("meter").hidden=true;
+}
+function showSources(id="") {
+  el("provider").value=id;
+  configure();
+  el("online").showModal();
+}
+el("remote").onclick=()=>showSources();
+el("provider").onchange=configure;
+el("address").oninput=el("checksum").oninput=validateSource;
+el("online").onclose=()=>{
+  finishTransfer();
+  el("address").value=el("checksum").value="";
+  text("network","");text("destination","");
+};
+el("fetchModel").onclick=()=>{
+  if (pending) return;
+  const data=validateSource();
+  if (!data) return;
+  const url=new URL(data.url);
+  const frame=document.createElement("iframe");
+  frame.setAttribute("sandbox","allow-scripts");
+  frame.hidden=true;frame.src="importer.html";
+  const {port1:port,port2}=new MessageChannel();
+  const fail=message=>{
+    if (pending?.port!==port) return;
+    finishTransfer();validateSource();text("network",message);
+  };
+  pending={frame,port,timer:setTimeout(()=>fail("Nie można uruchomić pobierania."),20000)};
+  for (const id of ["fetchModel","provider","address","checksum"]) el(id).disabled=true;
+  text("network","Łączenie z "+url.host+"…");
+  const meter=el("meter");
+  meter.hidden=false;
+  meter.removeAttribute("value");
+  frame.onload=()=>{
+    if (pending?.port!==port) return;
+    // Only the fresh opaque sandbox receives this one-time channel and public URL.
+    frame.contentWindow.postMessage({...data,limit:LIMIT},"*",[port2]);
+  };
+  port.onmessage=({data:response})=>{
+    if (pending?.port!==port || !el("online").open) return;
+    clearTimeout(pending.timer);
+    pending.timer=setTimeout(()=>fail("Upłynął czas oczekiwania na plik."),75000);
+    if (response.error) return fail(response.error);
+    if (response.blob) {
+      const file=new File([response.blob],url.pathname.split("/").pop());
+      finishTransfer();
+      el("online").close();
+      openFile(file,{host:url.hostname,sha256:response.digest,verified:!!data.sha256});
+      return;
+    }
+    if (response.total) {meter.max=response.total;meter.value=response.bytes;}
+    text("network",response.checking?"Sprawdzam SHA-256…":
+      mib(response.bytes)+(response.total?" / "+mib(response.total):""));
+  };
+  document.body.append(frame);
+};
 showDemo();controls();clearOutput();
+const choice=models.find(m=>location.hash==="#model="+m.id);
+if (choice) showSources(choice.id);

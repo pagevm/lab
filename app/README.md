@@ -2,26 +2,45 @@
 
 Interfejs działa lokalnie w karcie. Do demonstracji wystarczy przeglądarka. Wybierz niewielki zaufany GGUF v3 z dysku albo przeciągnij go do okna. Dla modelu bazowego wpisz początek zdania i wybierz **Generuj**. Po załadowaniu strony można odłączyć sieć i zmienić model bez przeładowywania karty.
 
+## Pobieranie modeli i narzędzi
+
+Na [download.onitok.com](https://download.onitok.com/) przełączaj kategorie i wyszukuj nazwę. „Pobierz” prowadzi do pliku GGUF u dostawcy. Dla Qwena wybierz Hugging Face albo ModelScope. Linki do aplikacji i narzędzi otwierają strony projektów, gdzie można wybrać system operacyjny i wydanie. Onitok przechowuje tylko metadane katalogu.
+
+„Otwórz w Lab” przekazuje wyłącznie identyfikator modelu, np. [smol135](https://lab.onitok.com/#model=smol135). Sprawdź źródło, rozmiar i sumę. Dopiero „Pobierz i otwórz” rozpoczyna transfer. „Anuluj” zamyka importer. Aby zachować plik na dysku, pobierz go z katalogu. Zapis projektu w IndexedDB pomija wagi.
+
+W Lab przycisk „Z internetu” umożliwia wklejenie własnego adresu. Wymagany jest bezpośredni, publiczny adres HTTPS z nazwą domeny i końcówką .gguf. Importer obsługuje też odnośniki /blob/ z Hugging Face i ModelScope oraz usuwa parametr ?download=true z linku Hugging Face. Pozostałe parametry, fragmenty i dane logowania są odrzucane. Wklej sumę z zaufanego źródła, żeby sprawdzić tożsamość pliku. Bez podanego wzorca aplikacja wyliczy skrót i oznaczy brak porównania. Wszystkie wpisy katalogowe zawierają oczekiwany rozmiar i SHA-256. Sprawdź licencję i pochodzenie modelu przed otwarciem.
+
+### Granice transferu
+
+Główna strona zachowuje ograniczenie connect-src do blob:. Importer działa w osobnej ramce z sandbox="allow-scripts", bez dostępu do stanu Lab. Jednorazowy kanał MessageChannel przenosi adres, limit, oczekiwany rozmiar i skrót. Dostawca oraz jego CDN poznają adres IP. Pobieranie pomija poświadczenia i nagłówek Referer. Wymagana jest obsługa CORS dla anonimowego żądania z izolowanej ramki, także na przekierowaniach. Przy blokadzie pobierz plik na dysk i użyj „Otwórz GGUF”.
+
+Importer sprawdza limit nagłówka HTTP i liczy bajty podczas transferu. Weryfikuje sygnaturę GGUF v3 i SHA-256 przed przekazaniem pliku do parsera Lab. Obliczenie skrótu wymaga odczytania całego pliku do pamięci. Przy braku danych przez 60 sekund transfer zostaje przerwany. Eksport próby zawiera domenę źródła, skrót i stan weryfikacji. Nie zawiera pełnego adresu URL.
+
+### Dodanie pozycji do katalogu
+
+Wspólna lista modeli jest w pliku models.mjs. Użyj stabilnego identyfikatora, linku do karty modelu, adresu pliku, dokładnego rozmiaru i skrótu wydawcy. Preferuj adres przypięty do rewizji. Katalog grupuje źródła identycznej zawartości według skrótu. Uzupełnij opis w download/catalog.js i sprawdź format, licencję oraz kwantyzację. Obecne karty dotyczą modeli Q4_K_M na licencji Apache 2.0. Przetestuj zmianę w obu witrynach. Sprawdź pobranie z każdego źródła i generowanie po odłączeniu sieci.
+
 ## Odtwarzanie wydania
 
 Z katalogu głównego repozytorium wykonaj w Pythonie 3.10 lub nowszym
 
 ```sh
-python3 app/build.py .subactor/recovery/onitok-release-001
+python3 app/build.py .subactor/recovery/onitok-release-001 --catalog .subactor/recovery/onitok-catalog-001
 python3 -m http.server 8200 --bind 127.0.0.1 --directory .subactor/recovery/onitok-release-001
 ```
 
-Otwórz http://127.0.0.1:8200/. Każde wydanie wymaga nowej ścieżki. Generator pobiera paczkę wllama 4.1.0 i sprawdza SHA-512 przed rozpakowaniem dwóch wskazanych plików. Do budowania bez sieci przekaż plik tgz przez `--archive`. Przeglądarka pobiera silnik i WebAssembly z tej samej domeny. Publikuj tylko jedenaście plików z katalogu wydania, po porównaniu ich skrótów. Serwer musi obsłużyć moduły JavaScript.
+Otwórz http://127.0.0.1:8200/. Każde wydanie wymaga nowej ścieżki. Generator pobiera paczkę wllama 4.1.0 i sprawdza SHA-512 przed rozpakowaniem dwóch wskazanych plików. Do budowania bez sieci przekaż plik tgz przez `--archive`. Przeglądarka pobiera silnik i WebAssembly z tej samej domeny. Po porównaniu skrótów opublikuj osobno 15 plików wydania Lab i 5 plików katalogu. Nigdy nie wystawiaj katalogu roboczego ani całego repozytorium. Serwer musi obsłużyć moduły JavaScript.
 
 ## Kontrola
 
 ```sh
 python3 -m pip install -r tests/requirements.txt
+python3 tests/download.py .subactor/recovery/onitok-catalog-001 .subactor/recovery/onitok-release-001
 node --test tests/*.test.mjs
 python3 tests/browser.py .subactor/recovery/onitok-release-001 /ścieżka/do/modelu.gguf
 ```
 
-Testy wymagają Node 20 lub nowszego, Playwright dla Pythona i Chrome. Drugi test odłącza sieć przed wyborem danych, sprawdza historię, zatrzymanie i eksport JSON. Można podać kolejne ścieżki, aby sprawdzić przełączanie modeli. Bez plików test obejmuje tylko demo i odrzucanie niepoprawnego wejścia.
+Testy wymagają Node 20 lub nowszego, Playwright dla Pythona i Chrome. Test download.py sprawdza katalog, wybór źródła, odmowę dostępu, błędną sumę i anulowanie przy użyciu kontrolowanych odpowiedzi. Test browser.py odłącza sieć przed wyborem danych, sprawdza historię, zatrzymanie i eksport JSON. Można podać kolejne ścieżki, aby sprawdzić przełączanie modeli. Bez plików test obejmuje tylko demo i odrzucanie niepoprawnego wejścia.
 
 ## Ograniczenia
 

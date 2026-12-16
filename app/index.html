@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src blob:; style-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; frame-src 'self'; connect-src blob:; style-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Onitok Lab · Model w przeglądarce</title>
@@ -18,8 +18,9 @@
 </div></header>
 <main class="wrap">
 <section class="top">
-<div><p class="label">PRACOWNIA / 03</p><h1>Eksperyment z modelem</h1></div>
+<div><p class="label">PRACOWNIA / 04</p><h1>Eksperyment z modelem</h1></div>
 <div class="actions"><button id="reset">Wyczyść sesję</button>
+<button id="remote" disabled>↓ Z internetu</button>
 <button id="open" class="accent" disabled><span aria-hidden="true">＋</span> Otwórz GGUF</button>
 <input hidden id="file" type="file" accept=".gguf"></div>
 </section>
@@ -78,14 +79,30 @@
 <button id="save" disabled>Pobierz JSON ↓</button></div>
 </section>
 </div>
-<footer><span>Onitok Lab · 0.3</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
+<footer><span>Onitok Lab · 0.4</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
 </main>
+<dialog id="online">
+<div class="heading"><h2>Model z internetu</h2><button data-close aria-label="Zamknij">×</button></div>
+<p>Wybierz źródło lub wklej link do publicznego pliku GGUF v3 do 768 MiB. Pobieranie ruszy po potwierdzeniu.</p>
+<a class="external" href="https://download.onitok.com/" rel="noreferrer" target="_blank">Katalog modeli, aplikacji i narzędzi ↗</a>
+<label for="provider">Źródło i model</label>
+<select id="provider"><option value="">Własny adres HTTPS</option></select>
+<label for="address">Bezpośredni adres pliku</label>
+<textarea id="address" rows="3" maxlength="2048" placeholder="https://…/model.gguf" autocomplete="off" spellcheck="false"></textarea>
+<label for="checksum">SHA-256 · opcjonalny dla własnego adresu</label>
+<input id="checksum" type="text" autocomplete="off" spellcheck="false" placeholder="64 znaki z karty modelu">
+<p id="destination"></p>
+<p>Przeglądarka pobiera plik bezpośrednio od dostawcy. Dostawca i jego serwery pośrednie widzą adres IP. Używaj zaufanych źródeł i sprawdź licencję. Nie wklejaj prywatnych linków ani tokenów.</p>
+<progress id="meter" hidden></progress><small id="network" role="status"></small>
+<div class="row"><button id="fetchModel" class="accent">Pobierz i otwórz</button><button id="cancelFetch" data-close>Anuluj</button></div>
+</dialog>
 <dialog id="instructions">
 <div class="heading"><h2>Jak działa Lab</h2><button data-close aria-label="Zamknij">×</button></div>
 <h3>1. Wypróbuj model znakowy</h3>
 <p>W trybie demonstracyjnym model uczy się z kilku polskich zdań i wybiera kolejne znaki na podstawie dwóch poprzednich. Zmień temperaturę i porównaj teksty. Demo celowo opóźnia każdy krok o 55 ms, aby pokazać pracę modelu. Przy zerze wybiera najczęstszy znak.</p>
 <h3>2. Otwórz plik z dysku</h3>
 <p>Wybierz zaufany, pojedynczy GGUF v3 do 768 MiB lub upuść go w oknie. Zacznij od SmolLM2 135M. Obsługiwane typy wag to F32, F16, BF16, Q8_0, Q6_K, Q5_0, Q4_K i Q4_0. Limit nagłówka wynosi 16 MiB. Architektura musi być obsługiwana przez silnik wllama. Pamięć potrzebna do uruchomienia przekracza rozmiar pliku.</p>
+<p>„Z internetu” pobiera model do bieżącej sesji. Możesz wybrać katalog lub wkleić publiczny link HTTPS bez parametrów. Przy własnym adresie podaj SHA-256 z zaufanego źródła. Jeżeli serwer blokuje dostęp CORS, pobierz model na dysk i otwórz plik lokalnie. Dane źródłowe RAG i pytania pozostają w karcie. Do kolejnego pobrania potrzebujesz sieci.</p>
 <p>Domyślnie generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Przed otwarciem pliku możesz wybrać WebGPU. Lab sprawdza dostępność urządzenia oraz przydział buforów modelu. Bez potwierdzenia korzysta z CPU. Zmiana trybu dotyczy kolejnego otwarcia pliku. Użyj krótkiego początku zdania w języku modelu. To uzupełnianie tekstu bez szablonu czatu. Duże modele 8B wymagają innego środowiska.</p>
 <h3 id="simulation">3. Obejrzyj próbkę</h3>
 <p>Wybierz tensor i okno do 2048 kolejnych wag. Turkus oznacza liczby ujemne, limonka dodatnie. Jasność pokazuje wartość bezwzględną względem maksimum próbki. Najedź na pole, żeby odczytać liczbę.</p>

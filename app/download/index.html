@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Onitok Download · Modele GGUF, aplikacje i narzędzia</title>
+<meta name="description" content="Pobierz GGUF od dostawcy albo otwórz go w Onitok Lab. Porównaj rozmiary modeli, wybierz aplikację na komputer i znajdź narzędzia CLI.">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="download.css">
+<script type="module" src="catalog.js"></script>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><img src="icon.svg" width="36" height="36" alt=""> onitok <b>download</b></div>
+<a class="toLab" href="https://lab.onitok.com/">Onitok Lab ↗</a></div></header>
+<main class="wrap">
+<div class="intro">
+<div><p class="label">POBIERANIE / 01</p>
+<h1>Wybierz model lub narzędzie</h1>
+<p>Otwórz model w przeglądarce albo pobierz go na dysk.<br>Pliki pochodzą bezpośrednio od dostawców.</p></div>
+<svg viewBox="0 0 310 160" aria-hidden="true">
+<defs>
+<pattern id="dot" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#374b50"/></pattern>
+<g id="plane" stroke-linejoin="round"><path d="M56 59 155 17 254 59 155 101Z" fill="#192a2e"/><path d="M56 59v8l99 42 99-42v-8l-99 42z" fill="#0f1a1d"/></g>
+</defs>
+<rect width="310" height="160" fill="url(#dot)"/>
+<g fill="none" stroke-width="1.5"><use href="#plane" y="46" stroke="#487477"/><use href="#plane" y="28" stroke="#65deca"/><use href="#plane" y="10" stroke="#b9f667"/>
+<path d="M80 68l76 33m-49-44 75 32m-54-42 76 32M80 68l75-32m-51 43 75-33m-50 43 75-32" stroke="#b9f667" opacity=".23"/>
+<path d="M156 8v62m-20-20 20 20 20-20" stroke="#b9f667" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg></div>
+<div class="tools">
+<nav aria-label="Kategorie"><button data-filter="all" aria-pressed="true">Wszystko</button><button data-filter="model" aria-pressed="false">Modele</button><button data-filter="app" aria-pressed="false">Aplikacje</button><button data-filter="tool" aria-pressed="false">Narzędzia</button></nav>
+<input type="search" aria-label="Szukaj w katalogu" placeholder="Szukaj np. Qwen, CLI…" id="search" autocomplete="off"></div>
+<noscript>Włącz JavaScript, aby zobaczyć katalog. Możesz też przejść do <a href="https://huggingface.co/models?library=gguf">Hugging Face</a>.</noscript>
+<section id="model"><h2>Modele GGUF</h2><p>Do Lab wybierz pojedynczy plik do 768 MiB. Na start polecamy SmolLM2 135M.</p><div class="cards"></div></section>
+<section id="app"><h2>Aplikacje na komputer</h2><p>Na stronie projektu wybierz wersję dla swojego systemu.</p><div class="cards"></div></section>
+<section id="tool"><h2>Narzędzia</h2><p>Do pracy w terminalu, pobierania modeli i przygotowania plików GGUF.</p><div class="cards"></div></section>
+<p id="empty" role="status" hidden>Brak wyników. Zmień kategorię lub wyszukiwaną frazę.</p>
+<details class="faq"><summary>Jak sprawdzić plik przed otwarciem?</summary>
+<p>Rozwiń SHA-256 na karcie modelu. Po pobraniu porównaj 64 znaki z wynikiem polecenia w katalogu pliku. Zastąp model.gguf nazwą swojego pliku.</p>
+<p>Linux <code>sha256sum model.gguf</code><br>macOS <code>shasum -a 256 model.gguf</code><br>PowerShell <code>Get-FileHash .\model.gguf -Algorithm SHA256</code></p>
+<p>Lab sprawdza sumę katalogową przed otwarciem. Jeśli wynik się różni, pobierz model ponownie z zaufanego źródła. Sprawdź również warunki licencji u dostawcy.</p></details>
+</main><footer class="wrap">Onitok Download <a href="https://lab.onitok.com/">Przejdź do Lab ↗</a></footer>
+</body></html>
