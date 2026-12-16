@@ -27,6 +27,10 @@ def build(dest, archive=None):
         "index.html",
         "lab.css",
         "lab.js",
+        "importer.html",
+        "transfer.js",
+        "models.mjs",
+        "remote.mjs",
         "gguf.mjs",
         "experiments.mjs",
         "compute.mjs",
@@ -53,9 +57,24 @@ def build(dest, archive=None):
     )
 
 
+def build_catalog(dest):
+    """Emit only the independent static catalog. Model files stay with their publishers."""
+    dest.mkdir(parents=True, exist_ok=False)
+    for name in ("index.html", "catalog.js", "download.css"):
+        (dest / name).write_bytes((HERE / "download" / name).read_bytes())
+    (dest / "models.js").write_bytes((HERE / "models.mjs").read_bytes())
+    (dest / "icon.svg").write_bytes((HERE / "icon.svg").read_bytes())
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("destination", type=Path)
     cli.add_argument("--archive", type=Path)
+    cli.add_argument(
+        "--catalog", type=Path, help="Separate download.onitok.com directory"
+    )
     args = cli.parse_args()
     build(args.destination, args.archive)
+
+    if args.catalog:
+        build_catalog(args.catalog)
