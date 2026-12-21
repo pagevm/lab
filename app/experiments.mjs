@@ -60,7 +60,7 @@ export function prepare(question, document, enabled) {
 
 import {parseScope, assertSecretFree} from "./scope.mjs";
 
-export const LOCAL="scope://onitok.com/onitok/local";
+export const LOCAL="scope://pagevm.com/pagevm/local";
 export function context(uri) {
   const scope=parseScope(uri);
   if (scope.uri!==uri) throw new Error("Niekanoniczny zakres.");
@@ -77,7 +77,7 @@ export function accepts(record,uri) {
 export function projectStore(factory,uri=LOCAL) {
   const binding=context(uri);
   // Keep the original database only for legacy, unscoped local projects.
-  const name=uri===LOCAL?"onitok-lab":"onitok-lab:"+uri;
+  const name=uri===LOCAL?"pagevm-lab":"pagevm-lab:"+uri;
   const valid=value=>accepts(value,uri) && Array.isArray(value.runs) && value.runs.every(run=>accepts(run,uri));
   function transaction(mode, action) {
     return new Promise((resolve,reject)=>{

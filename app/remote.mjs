@@ -7,7 +7,7 @@ export function validateAddress(raw) {
     throw new Error("Użyj publicznego adresu HTTPS bez loginu, portu, parametrów i fragmentu.");
   }
   const host=url.hostname.replace(/\.$/,"");
-  if (!host.includes(".") || /(^|\.)(localhost|local|internal|onitok\.com)$|^\d+(\.\d+){3}$|[\[\]]/i.test(host)) {
+  if (!host.includes(".") || /(^|\.)(localhost|local|internal|pagevm\.com|onitok\.com)$|^\d+(\.\d+){3}$|[\[\]]/i.test(host)) {
     throw new Error("Podaj zewnętrzną domenę dostawcy.");
   }
   if (host==="huggingface.co" || host==="modelscope.cn" || host==="www.modelscope.cn") {

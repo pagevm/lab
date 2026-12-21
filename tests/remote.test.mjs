@@ -17,7 +17,7 @@ test("every catalog key has a bounded, pinned GGUF",()=>{
 });
 test("reject non-public addresses and credentials before opening a frame",()=>{
   for (const url of ["https://localhost/a.gguf","file:///tmp/a.gguf","https://127.1/a.gguf",
-    "https://[::1]/a.gguf","https://lab.onitok.com/a.gguf","https://u:p@public.org/a.gguf",
+    "https://[::1]/a.gguf","https://lab.pagevm.com/a.gguf","https://lab.onitok.com/a.gguf","https://u:p@public.org/a.gguf",
     "https://lan.local/a.gguf","https://example.net:8443/a.gguf","http://example.org/a.gguf",
     "https://example.org/a.gguf?secret=1","https://example.org/a.gguf#token","https://example.org/page"]) {
     assert.throws(()=>validateAddress(url),url);

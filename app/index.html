@@ -5,13 +5,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; frame-src 'self'; connect-src blob:; style-src 'self'; img-src 'self' data:; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Onitok Lab · Model w przeglądarce</title>
+<title>PageVM Lab · Model w przeglądarce</title>
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="lab.css">
 <script type="module" src="lab.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-<div class="brand"><img src="icon.svg" width="35" height="35" alt="">onitok <b>lab</b></div>
+<div class="brand"><img src="icon.svg" width="35" height="35" alt="">pagevm <b>lab</b></div>
 <span class="local"><i></i> Lokalnie w przeglądarce</span>
 <button id="help">Jak to działa?</button>
 <button id="history">Historia <b id="count">0</b></button>
@@ -79,12 +79,12 @@
 <button id="save" disabled>Pobierz JSON ↓</button></div>
 </section>
 </div>
-<footer><span>Onitok Lab · 0.4</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
+<footer><span>PageVM Lab · 0.4</span><a href="https://lab.oqllm.com/docs/" rel="noreferrer" target="_blank">Przewodnik OQLLM ↗</a><a href="licenses.txt" target="_blank" rel="noreferrer">Licencje</a></footer>
 </main>
 <dialog id="online">
 <div class="heading"><h2>Model z internetu</h2><button data-close aria-label="Zamknij">×</button></div>
 <p>Wybierz źródło lub wklej link do publicznego pliku GGUF v3 do 768 MiB. Pobieranie ruszy po potwierdzeniu.</p>
-<a class="external" href="https://download.onitok.com/" rel="noreferrer" target="_blank">Katalog modeli, aplikacji i narzędzi ↗</a>
+<a class="external" href="https://download.pagevm.com/" rel="noreferrer" target="_blank">Katalog modeli, aplikacji i narzędzi ↗</a>
 <label for="provider">Źródło i model</label>
 <select id="provider"><option value="">Własny adres HTTPS</option></select>
 <label for="address">Bezpośredni adres pliku</label>
@@ -130,8 +130,8 @@
 <dialog id="library">
 <div class="heading"><h2>Projekty lokalne</h2><button data-close aria-label="Zamknij">×</button></div>
 <p>Każdy zapis tworzy nową kopię tekstu, źródła, parametrów i historii w tej przeglądarce. Plik GGUF pozostaje na dysku. Inne osoby używające tego profilu mogą odczytać zapis.</p>
-<p>Aktywny zakres <strong id="activeScope">scope://onitok.com/onitok/local</strong></p><label for="scope">Zakres pracy lokalnej · WellManifest</label>
-<div class="row"><input type="text" id="scope" value="scope://onitok.com/onitok/local" maxlength="327" autocomplete="off" spellcheck="false"><button id="switchScope">Zmień zakres</button></div>
+<p>Aktywny zakres <strong id="activeScope">scope://pagevm.com/pagevm/local</strong></p><label for="scope">Zakres pracy lokalnej · WellManifest</label>
+<div class="row"><input type="text" id="scope" value="scope://pagevm.com/pagevm/local" maxlength="327" autocomplete="off" spellcheck="false"><button id="switchScope">Zmień zakres</button></div>
 <p>Po projekcie możesz podać przestrzeń i nazwę użytkownika. Zmiana czyści bieżącą sesję. Zakres porządkuje dane lokalne i nie przyznaje dostępu w PersonAuth.</p>
 <label for="projectName">Nazwa projektu</label>
 <div class="row"><input type="text" id="projectName" maxlength="64" placeholder="Np. Porównanie rowerów" autocomplete="off">

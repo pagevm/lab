@@ -44,7 +44,7 @@ for (const model of unique.sort((a,b)=>a.size-b.size)) {
   const open=link("Otwórz w Lab ↗","#","primary"),download=link("Pobierz ↓","#","secondary");
   function update() {
     const m=sources[select.selectedIndex];
-    open.href="https://lab.onitok.com/#model="+m.id;
+    open.href="https://lab.pagevm.com/#model="+m.id;
     download.href=m.url;
     page.href=m.page;
   }
