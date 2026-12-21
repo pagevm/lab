@@ -1,5 +1,5 @@
 {
-  "repository": "onitok-com/lab",
+  "repository": "pagevm/lab",
   "requiredChecks": [
     {
       "name": "governance / remote lifecycle",
