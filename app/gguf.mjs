@@ -39,11 +39,12 @@ export async function inspect(file) {
     } else if (widths[type]) take(n * widths[type]);
     else error();
   }
-  let alignment = 32, name = "GGUF", architecture = "";
+  let alignment = 32, name = "GGUF", architecture = "", decisionType = "";
   for (let i=0; i<pairs; i++) {
     const key = str(), type = u32();
     if (type === 8 && key === "general.name") name = str().slice(0,80);
     else if (type === 8 && key === "general.architecture") architecture = str().slice(0,40);
+    else if (type === 8 && key.endsWith(".decision.type")) decisionType = str().slice(0,40);
     else if (key === "general.alignment" && type === 4) alignment = u32();
     else if (type === 9) skip(u32(), u64());
     else skip(type, 1);
@@ -72,7 +73,7 @@ export async function inspect(file) {
     end = t.offset + t.total / t.block * t.bytes;
     if (end > file.size) error();
   }
-  return {name, architecture, tensors};
+  return {name, architecture, decisionType, decision: Boolean(decisionType), tensors};
 }
 
 function half(n) {

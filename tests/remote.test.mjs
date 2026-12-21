@@ -4,13 +4,16 @@ import {models} from "../app/models.mjs";
 import {selection,validateAddress} from "../app/remote.mjs";
 import {LIMIT} from "../app/gguf.mjs";
 
-test("every catalog key has a bounded, pinned GGUF",()=>{
+test("every catalog key has a bounded, pinned GGUF under 500 MB",()=>{
   assert.equal(new Set(models.map(m=>m.id)).size,models.length);
   assert.ok(new Set(models.map(m=>new URL(m.url).host)).size>=2);
+  const d1=models.find(m=>m.id==="d1-omni-600m");
+  assert.ok(d1 && d1.decision===true && d1.size<=500_000_000);
   for (const m of models) {
     assert.match(m.id,/^[a-z0-9-]+$/);
     assert.match(m.sha256,/^[a-f0-9]{64}$/);
-    assert.ok(m.size>24 && m.size<=LIMIT);
+    assert.ok(m.quant && m.license);
+    assert.ok(m.size>24 && m.size<=500_000_000 && m.size<=LIMIT);
     assert.deepEqual(selection(m.url,"",models),{url:m.url,size:m.size,sha256:m.sha256});
     assert.throws(()=>selection(m.url,"0".repeat(64),models),/katalogowego/);
   }

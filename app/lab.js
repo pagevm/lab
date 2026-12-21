@@ -15,6 +15,32 @@ const format = (n, digits=2) => n.toFixed(digits).replace(".", ",");
 const wait = ms => new Promise(resolve=>setTimeout(resolve, ms));
 const plots = ["matrix", "timing"].map(id=>el(id).getContext("2d"));
 const runs = [];
+const DECISION_EXAMPLE = JSON.stringify({
+  state: "Klient zgłasza podwójne obciążenie karty w tym miesiącu i prosi o zwrot jednej płatności.",
+  questions: {
+    zwrot: {type: "noul", instructions: "Czy klient prosi o zwrot środków?"},
+    zespol: {type: "choice", instructions: "Który zespół powinien obsłużyć zgłoszenie?", criteria: {platnosci: "Rozliczenia i zwroty", wsparcie: "Błędy aplikacji", bezpieczenstwo: "Podejrzenie nadużycia"}},
+    pilnosc: {type: "score", instructions: "Jak pilna jest sprawa?", criteria: ["Może poczekać", "Na dziś", "Blokuje klienta teraz"]}
+  }
+}, null, 2);
+function buildDecisionPayload(raw, source) {
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.questions && typeof parsed.questions === "object" && !Array.isArray(parsed.questions)) {
+      let state = typeof parsed.state === "string" ? parsed.state : (parsed.state == null ? "" : JSON.stringify(parsed.state));
+      if (source) state = state ? source.content + "\n\n" + state : source.content;
+      return {state, questions: parsed.questions};
+    }
+  } catch { /* Treat non-JSON input as plain state with default questions. */ }
+  return {
+    state: source ? source.content + "\n\n" + raw : raw,
+    questions: {
+      wymagana_akcja: {type: "noul", instructions: "Czy tekst wymaga pilnej reakcji lub decyzji?"},
+      wydzwiek: {type: "choice", instructions: "Jaki jest wydźwięk wypowiedzi?", criteria: {pozytywny: "Pozytywny", neutralny: "Neutralny", negatywny: "Negatywny lub problemowy"}},
+      priorytet: {type: "score", instructions: "Jaki jest priorytet?", criteria: ["Niski", "Średni", "Wysoki"]}
+    }
+  };
+}
 let engine, file, model, busy=false, loading=false, signal, last;
 let windowIndex=0, revision=0, weights, cells, columns, rows;
 const stages = document.querySelectorAll(".flow span");
@@ -207,7 +233,10 @@ async function openFile(input,originInfo=null) {
       const buffers=allocation();
       next=new Wllama({default:url},{logger:buffers.logger});
       next.setCompat(null);
-      await next.loadModel([input],{n_ctx:512,n_batch:64,n_threads:1,n_parallel:1,n_gpu_layers:useGPU?999:0,seed:42});
+      const loadOpts=parsed.decision
+        ? {n_ctx:2048,n_batch:2048,n_ubatch:2048,n_threads:1,n_parallel:1,n_gpu_layers:useGPU?999:0,seed:42}
+        : {n_ctx:512,n_batch:64,n_threads:1,n_parallel:1,n_gpu_layers:useGPU?999:0,seed:42};
+      await next.loadModel([input],loadOpts);
       return useGPU && buffers.confirmed();
     }
     let offloaded=false;
@@ -221,12 +250,24 @@ async function openFile(input,originInfo=null) {
     } finally {URL.revokeObjectURL(url);}
     engine=next; file=input; provenance=originInfo; model=parsed;
     text("model",model.name==="GGUF" ? file.name : model.name);
-    text("meta",[model.architecture,format(file.size/1048576,1)+" MiB",model.tensors.length+" tensorów","GGUF v3",provenance?.host,provenance && (provenance.verified?"SHA-256 ✓":"bez weryfikacji SHA-256")].filter(Boolean).join(" · "));
+    text("meta",[model.architecture,model.decisionType,format(file.size/1048576,1)+" MiB",model.tensors.length+" tensorów","GGUF v3",provenance?.host,provenance && (provenance.verified?"SHA-256 ✓":"bez weryfikacji SHA-256")].filter(Boolean).join(" · "));
     text("load",requested==="gpu" && !offloaded ? "Brak potwierdzenia WebGPU · generuje CPU" : "● Załadowano lokalnie");
     text("device",offloaded?"WASM · WebGPU":"WASM · CPU");
-    text("mode","GGUF · kontekst 512");text("units","tokenów");text("rate","tokenów/s");
-    text("limitLabel","Limit tokenów");
-    if (!rag && el("prompt").value==="Model językowy") el("prompt").value="The capital of France is";
+    if (model.decision) {
+      text("mode","GGUF · System One (decyzyjny)");text("units","pytań");text("rate","pytań/s");
+      text("limitLabel","Tryb decyzyjny");
+      if (!rag) {
+        text("question","Stan i pytania JSON (System One) lub tekst");
+        if (el("prompt").value==="Model językowy" || el("prompt").value==="The capital of France is") el("prompt").value=DECISION_EXAMPLE;
+      }
+    } else {
+      text("mode","GGUF · kontekst 512");text("units","tokenów");text("rate","tokenów/s");
+      text("limitLabel","Limit tokenów");
+      if (!rag) {
+        text("question","Początek tekstu");
+        if (el("prompt").value==="Model językowy") el("prompt").value="The capital of France is";
+      }
+    }
     setTensors();
   } catch {
     if (next) await next.exit().catch(noop);
@@ -266,7 +307,18 @@ async function generate() {
   }
   const clock=setInterval(()=>text("duration",format((performance.now()-start)/1000)),80);
   try {
-    if (engine) {
+    if (engine && model?.decision) {
+      const payload=buildDecisionPayload(prompt,source);
+      status("Ocena decyzji",1);
+      const res=await engine.createSystemOne(payload);
+      if (!signal.signal.aborted) {
+        const qCount=Math.max(1,Object.keys(payload.questions || {}).length);
+        run.decision=res;
+        run.unit="decision";
+        run.usage={completion_tokens:qCount};
+        tick(JSON.stringify(res,null,2));
+      }
+    } else if (engine) {
       const tokens=await engine.tokenize(input,{addSpecial:true});
       if (tokens.length+limit>512) throw new RangeError();
       if (!signal.signal.aborted) {
@@ -293,7 +345,7 @@ async function generate() {
     if (signal.signal.aborted) {run.state="stopped";status("Zatrzymano");}
     else {
       error(e instanceof RangeError ? "Limit kontekstu to 512 tokenów. Skróć tekst lub zmniejsz limit." :
-        "Nie udało się dokończyć generacji. Spróbuj krótszego tekstu lub innego modelu.");
+        (model?.decision && e?.message ? e.message : "Nie udało się dokończyć generacji. Spróbuj krótszego tekstu lub innego modelu."));
       status("Błąd");
       return;
     }
@@ -370,7 +422,7 @@ function describe(source) {
 }
 function preview() {
   text("ragState",rag?"wł.":"wył.");
-  text("question",rag?"Pytanie do źródła":"Początek tekstu");
+  text("question",rag?"Pytanie do źródła":(model?.decision?"Stan i pytania JSON (System One) lub tekst":"Początek tekstu"));
   el("match").hidden=!rag;
   text("excerpt","");text("matchLabel","");
   if (!rag) return;
