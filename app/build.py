@@ -74,7 +74,7 @@ if __name__ == "__main__":
     cli.add_argument("destination", type=Path)
     cli.add_argument("--archive", type=Path)
     cli.add_argument(
-        "--catalog", type=Path, help="Separate download.onitok.com directory"
+        "--catalog", type=Path, help="Separate download.pagevm.com directory"
     )
     args = cli.parse_args()
     build(args.destination, args.archive)

@@ -1,0 +1,36 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-007",
+  "summary": "Migrate lab application and tests from onitok.com to pagevm.com",
+  "workstream": "application",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-007/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "app/README.md",
+    "app/build.py",
+    "app/download/catalog.js",
+    "app/download/index.html",
+    "app/experiments.mjs",
+    "app/importer.html",
+    "app/index.html",
+    "app/lab.js",
+    "app/licenses.txt",
+    "app/remote.mjs",
+    "tests/browser.py",
+    "tests/download.py",
+    "tests/remote.test.mjs"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}

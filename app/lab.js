@@ -40,7 +40,7 @@ function download(run) {
   const blob = new Blob([JSON.stringify(run,null,2)], {type:"application/json"});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "onitok-" + run.started.replace(/[:.]/g,"-") + ".json";
+  link.download = "pagevm-" + run.started.replace(/[:.]/g,"-") + ".json";
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }

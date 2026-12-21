@@ -50,7 +50,7 @@ def check(browser, catalog, lab, width):
         .startswith("https://modelscope.cn/")
     )
     selected = card.locator(".primary").get_attribute("href")
-    assert selected == "https://lab.onitok.com/#model=qwen05-ms"
+    assert selected == "https://lab.pagevm.com/#model=qwen05-ms"
     if lab.startswith("https:"):
         card.locator(".primary").click()
     else:

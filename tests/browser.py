@@ -70,8 +70,8 @@ def verify(browser, site, models, width):
         )
         assert run["count"] == run["usage"]["completion_tokens"] <= 8
         assert run["source"] is None
-        assert run["scope"] == "scope://onitok.com/onitok/local"
-        assert run["service_ref"] == "service://onitok.com/onitok/local/lab"
+        assert run["scope"] == "scope://pagevm.com/pagevm/local"
+        assert run["service_ref"] == "service://pagevm.com/pagevm/local/lab"
         if width == 390:
             assert run["requested"] == "gpu" and run["backend"] == "WASM · CPU"
             expect(page.locator("#load")).to_contain_text("generuje CPU")
@@ -171,9 +171,9 @@ def verify(browser, site, models, width):
     page.click("#switchScope")
     expect(page.locator("#notice")).to_contain_text("Użyj scope")
     for uri in [
-        "scope://onitok.com/team/demo/desk/ola",
-        "scope://onitok.com/team/demo/desk/ewa",
-        "scope://onitok.com/onitok/local",
+        "scope://pagevm.com/team/demo/desk/ola",
+        "scope://pagevm.com/team/demo/desk/ewa",
+        "scope://pagevm.com/pagevm/local",
     ]:
         page.fill("#scope", uri)
         page.click("#switchScope")
