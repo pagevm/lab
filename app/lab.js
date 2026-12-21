@@ -23,6 +23,25 @@ const DECISION_EXAMPLE = JSON.stringify({
     pilnosc: {type: "score", instructions: "Jak pilna jest sprawa?", criteria: ["Może poczekać", "Na dziś", "Blokuje klienta teraz"]}
   }
 }, null, 2);
+const DECISION_PRESETS = {
+  refund: DECISION_EXAMPLE,
+  moderation: JSON.stringify({
+    state: "Wiadomość e-mail: Pilnie potwierdź dane karty na stronie pomoc-logowanie.example pod groźbą blokady konta.",
+    questions: {
+      naruszenie: {type: "noul", instructions: "Czy wiadomość zawiera próbę wyłudzenia lub naruszenie zasad?"},
+      kategoria: {type: "choice", instructions: "Jaka jest kategoria treści?", criteria: {bezpieczne: "Zwykła korespondencja", phishing: "Wyłudzenie lub podejrzany link", dane_wrazliwe: "Prośba o dane wrażliwe"}},
+      ryzyko: {type: "score", instructions: "Jaki jest poziom ryzyka?", criteria: ["Niskie", "Średnie", "Krytyczne"]}
+    }
+  }, null, 2),
+  b2b: JSON.stringify({
+    state: "Firma produkcyjna (120 stanowisk) szuka lokalnego wdrożenia LLM za firmowym routerem z fakturą VAT i SLA od przyszłego kwartału.",
+    questions: {
+      gotowy_zakup: {type: "noul", instructions: "Czy zapytanie ma konkretny budżet lub potrzebę wdrożeniową?"},
+      dzial: {type: "choice", instructions: "Do którego działu skierować lead?", criteria: {sprzedaz: "Oferta i wycena B2B", wdrozenie: "Architektura i wdrożenie on-premise", ksiegowosc: "Rozliczenia i faktury"}},
+      priorytet: {type: "score", instructions: "Jaki jest priorytet kontaktu?", criteria: ["Standard", "Wysoki", "Natychmiast"]}
+    }
+  }, null, 2)
+};
 function buildDecisionPayload(raw, source) {
   try {
     const parsed = JSON.parse(raw);
@@ -60,6 +79,7 @@ function controls() {
   el("reset").disabled = busy || loading;
   el("save").disabled = !last || busy;
   el("copy").disabled = !last?.answer || busy;
+  document.querySelectorAll("#decisionPresets button").forEach(b => { b.disabled = busy || loading; });
 }
 function download(run) {
   if(!accepts(run,active))return error("Niezgodny zakres próby.");
@@ -107,6 +127,7 @@ function showDemo() {
   text("mode","Demo · celowe opóźnienie 55 ms");
   text("units","znaków");
   text("rate","znaków/s");
+  el("decisionPresets").hidden = true;
   setTensors();
 }
 function setTensors() {
@@ -254,6 +275,7 @@ async function openFile(input,originInfo=null) {
     text("load",requested==="gpu" && !offloaded ? "Brak potwierdzenia WebGPU · generuje CPU" : "● Załadowano lokalnie");
     text("device",offloaded?"WASM · WebGPU":"WASM · CPU");
     if (model.decision) {
+      el("decisionPresets").hidden = false;
       text("mode","GGUF · System One (decyzyjny)");text("units","pytań");text("rate","pytań/s");
       text("limitLabel","Tryb decyzyjny");
       if (!rag) {
@@ -261,6 +283,7 @@ async function openFile(input,originInfo=null) {
         if (el("prompt").value==="Model językowy" || el("prompt").value==="The capital of France is") el("prompt").value=DECISION_EXAMPLE;
       }
     } else {
+      el("decisionPresets").hidden = true;
       text("mode","GGUF · kontekst 512");text("units","tokenów");text("rate","tokenów/s");
       text("limitLabel","Limit tokenów");
       if (!rag) {
@@ -663,6 +686,12 @@ el("fetchModel").onclick=()=>{
   };
   document.body.append(frame);
 };
+document.querySelectorAll("#decisionPresets button").forEach(b => {
+  b.onclick = () => {
+    const preset = DECISION_PRESETS[b.dataset.preset];
+    if (preset) { el("prompt").value = preset; preview(); }
+  };
+});
 showDemo();controls();clearOutput();
 const choice=models.find(m=>location.hash==="#model="+m.id);
 if (choice) showSources(choice.id);

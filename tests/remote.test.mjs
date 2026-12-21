@@ -9,6 +9,10 @@ test("every catalog key has a bounded, pinned GGUF under 500 MB",()=>{
   assert.ok(new Set(models.map(m=>new URL(m.url).host)).size>=2);
   const d1=models.find(m=>m.id==="d1-omni-600m");
   assert.ok(d1 && d1.decision===true && d1.size<=500_000_000);
+  for (const id of ["granite4-h-350m","lfm2-350m-math","qwen3guard-06b"]) {
+    const item=models.find(m=>m.id===id);
+    assert.ok(item && item.routing===true && item.size<=500_000_000, id);
+  }
   for (const m of models) {
     assert.match(m.id,/^[a-z0-9-]+$/);
     assert.match(m.sha256,/^[a-f0-9]{64}$/);
