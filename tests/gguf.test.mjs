@@ -19,9 +19,28 @@ function file({size=4, type=0, offset=0, dims=1, headerSize=32}={}) {
 test("aligned GGUF v3 with one F32 tensor",async()=>{
   const f=file(), info=await inspect(f), t=info.tensors[0];
   assert.equal(t.id,"A");
+  assert.equal(info.decision,false);
+  assert.equal(info.decisionType,"");
   assert.deepEqual(t.shape,[4]);
   assert.deepEqual(Array.from(await sample(f,t)),[-1,0,.5,1]);
   await assert.rejects(sample(f,t,1));
+});
+test("inspect detects System One decision.type metadata",async()=>{
+  const encoder=new TextEncoder();
+  const key=encoder.encode("lfm2.decision.type"), val=encoder.encode("lfm2-d1-omni");
+  const b=new ArrayBuffer(144), d=new DataView(b), u8=new Uint8Array(b);
+  d.setUint32(0,0x46554747,true); d.setUint32(4,3,true);
+  d.setUint32(8,1,true); d.setUint32(16,1,true);
+  let p=24;
+  d.setUint32(p,key.length,true); p+=8; u8.set(key,p); p+=key.length;
+  d.setUint32(p,8,true); p+=4;
+  d.setUint32(p,val.length,true); p+=8; u8.set(val,p); p+=val.length;
+  d.setUint32(p,1,true); p+=8; u8[p++]=65;
+  d.setUint32(p,1,true); p+=4; d.setUint32(p,4,true); p+=8;
+  d.setUint32(p,0,true); p+=4; d.setUint32(p,0,true);
+  const info=await inspect(new Blob([b]));
+  assert.equal(info.decision,true);
+  assert.equal(info.decisionType,"lfm2-d1-omni");
 });
 test("reject malformed inputs before loading WASM",async()=>{
   for (const f of [file({size:0}),file({type:777}),file({dims:8}),file({offset:1}),

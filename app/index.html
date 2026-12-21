@@ -42,7 +42,7 @@
 <section>
 <h2><span>01</span> Dane wejściowe <small id="device">CPU</small></h2>
 <label for="prompt" id="question">Początek tekstu</label>
-<textarea id="prompt" rows="3" maxlength="1200" spellcheck="false" autocomplete="off">Model językowy</textarea>
+<textarea id="prompt" rows="3" maxlength="4000" spellcheck="false" autocomplete="off">Model językowy</textarea>
 <details id="match" hidden><summary id="matchLabel"></summary><p id="excerpt"></p></details>
 <div class="params"><div>
 <label for="temp">Temperatura <output id="tempOut">0,7</output></label>
@@ -103,7 +103,7 @@
 <h3>2. Otwórz plik z dysku</h3>
 <p>Wybierz zaufany, pojedynczy GGUF v3 do 768 MiB lub upuść go w oknie. Zacznij od SmolLM2 135M. Obsługiwane typy wag to F32, F16, BF16, Q8_0, Q6_K, Q5_0, Q4_K i Q4_0. Limit nagłówka wynosi 16 MiB. Architektura musi być obsługiwana przez silnik wllama. Pamięć potrzebna do uruchomienia przekracza rozmiar pliku.</p>
 <p>„Z internetu” pobiera model do bieżącej sesji. Możesz wybrać katalog lub wkleić publiczny link HTTPS bez parametrów. Przy własnym adresie podaj SHA-256 z zaufanego źródła. Jeżeli serwer blokuje dostęp CORS, pobierz model na dysk i otwórz plik lokalnie. Dane źródłowe RAG i pytania pozostają w karcie. Do kolejnego pobrania potrzebujesz sieci.</p>
-<p>Domyślnie generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Przed otwarciem pliku możesz wybrać WebGPU. Lab sprawdza dostępność urządzenia oraz przydział buforów modelu. Bez potwierdzenia korzysta z CPU. Zmiana trybu dotyczy kolejnego otwarcia pliku. Użyj krótkiego początku zdania w języku modelu. To uzupełnianie tekstu bez szablonu czatu. Duże modele 8B wymagają innego środowiska.</p>
+<p>Domyślnie generowanie działa na CPU w WebAssembly z kontekstem 512 tokenów. Modele decyzyjne (np. d1-omni-600M) są wykrywane automatycznie i działają w jednym przebiegu przez API System One (obiekt JSON z polami <code>state</code> i <code>questions</code>: typy <code>noul</code>, <code>choice</code>, <code>score</code>). Przed otwarciem pliku możesz wybrać WebGPU. Lab sprawdza dostępność urządzenia oraz przydział buforów modelu. Bez potwierdzenia korzysta z CPU. Zmiana trybu dotyczy kolejnego otwarcia pliku. Użyj krótkiego początku zdania w języku modelu albo JSON System One. Duże modele 8B wymagają innego środowiska.</p>
 <h3 id="simulation">3. Obejrzyj próbkę</h3>
 <p>Wybierz tensor i okno do 2048 kolejnych wag. Turkus oznacza liczby ujemne, limonka dodatnie. Jasność pokazuje wartość bezwzględną względem maksimum próbki. Najedź na pole, żeby odczytać liczbę.</p>
 <p>Wybór 2, 4 lub 8 bitów symuluje symetryczne zaokrąglenie na jednej skali. RMSE mierzy różnicę względem wartości odczytanych z pliku. Zmienia się wyłącznie wizualizowana próbka. Generowanie korzysta z oryginalnego modelu. Po otwarciu GGUF w trybie WebGPU symulacja korzysta z GPU, jeśli jest dostępne. Mapa i generowanie osobno pokazują użyte urządzenie.</p>
