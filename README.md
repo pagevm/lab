@@ -1,6 +1,6 @@
-# Onitok Lab
+# PageVM Lab
 
-Prywatne repozytorium aplikacji dla lab.onitok.com. Laboratorium służy do obserwacji wag i wykonywania lokalnych prób generacji z pliku GGUF. Użytkownik kontroluje wybór modelu, parametry i zakończenie sesji.
+Prywatne repozytorium aplikacji dla lab.pagevm.com. Laboratorium służy do obserwacji wag i wykonywania lokalnych prób generacji z pliku GGUF. Użytkownik kontroluje wybór modelu, parametry i zakończenie sesji.
 
 ## Granice publikacji
 
