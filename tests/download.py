@@ -33,12 +33,18 @@ def check(browser, catalog, lab, width):
         ),
     )
     page.goto(catalog, wait_until="networkidle")
-    expect(page.locator("article")).to_have_count(18)
+    expect(page.locator("article")).to_have_count(21)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("[data-filter=app]")
     expect(page.locator("article:visible")).to_have_count(3)
     page.click("[data-filter=decision]")
-    expect(page.locator("article:visible")).to_have_count(5)
+    expect(page.locator("article:visible")).to_have_count(8)
+    page.fill("#search", "Guard")
+    expect(page.locator("article:visible")).to_have_count(1)
+    assert (
+        page.locator("#model article:visible .primary").get_attribute("href")
+        == "https://lab.pagevm.com/#model=qwen3guard-06b"
+    )
     page.fill("#search", "d1")
     expect(page.locator("article:visible")).to_have_count(1)
     assert (

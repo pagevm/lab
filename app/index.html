@@ -43,6 +43,10 @@
 <h2><span>01</span> Dane wejściowe <small id="device">CPU</small></h2>
 <label for="prompt" id="question">Początek tekstu</label>
 <textarea id="prompt" rows="3" maxlength="4000" spellcheck="false" autocomplete="off">Model językowy</textarea>
+<div id="decisionPresets" class="presets" hidden aria-label="Szablony System One">
+<button type="button" data-preset="refund">Zwrot / routing</button>
+<button type="button" data-preset="moderation">Moderacja / ryzyko</button>
+<button type="button" data-preset="b2b">Kwalifikacja B2B</button></div>
 <details id="match" hidden><summary id="matchLabel"></summary><p id="excerpt"></p></details>
 <div class="params"><div>
 <label for="temp">Temperatura <output id="tempOut">0,7</output></label>

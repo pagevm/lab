@@ -12,6 +12,19 @@ export const models = [
     "url": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf"
   },
   {
+    "id": "granite4-h-350m",
+    "name": "IBM Granite 4.0-H 350M",
+    "quant": "Q4_K_M",
+    "license": "Apache 2.0",
+    "category": "Hybrydowy Mamba-2 / Tool",
+    "routing": true,
+    "size": 222662560,
+    "sha256": "0a8d6a7373602fadfba274a640ba784b86cc6847f1c67f1b0a90fa2ec266b7fb",
+    "provider": "Hugging Face",
+    "page": "https://huggingface.co/ibm-granite/granite-4.0-h-350m-GGUF",
+    "url": "https://huggingface.co/ibm-granite/granite-4.0-h-350m-GGUF/resolve/ddc201ef6faff3b04a26f28055fe61cba9a8f9e7/granite-4.0-h-350m-Q4_K_M.gguf"
+  },
+  {
     "id": "lfm2-350m-extract",
     "name": "LiquidAI LFM2 350M Extract",
     "quant": "Q4_K_M",
@@ -24,6 +37,19 @@ export const models = [
     "provider": "Hugging Face",
     "page": "https://huggingface.co/LiquidAI/LFM2-350M-Extract-GGUF",
     "url": "https://huggingface.co/LiquidAI/LFM2-350M-Extract-GGUF/resolve/b8f758b9ff37b0cad9bedfc5223cb71e31aebe9c/LFM2-350M-Extract-Q4_K_M.gguf"
+  },
+  {
+    "id": "lfm2-350m-math",
+    "name": "LiquidAI LFM2 350M Math",
+    "quant": "Q4_K_M",
+    "license": "LFM 1.0",
+    "category": "Matematyka / logika",
+    "routing": true,
+    "size": 229310176,
+    "sha256": "3af1a1e75d43a8c9bfc3455de23be356d08e6948e841c96e4f07715f16c4120e",
+    "provider": "Hugging Face",
+    "page": "https://huggingface.co/LiquidAI/LFM2-350M-Math-GGUF",
+    "url": "https://huggingface.co/LiquidAI/LFM2-350M-Math-GGUF/resolve/d6cf6532a36e191072862ebf753fe4cc19edc861/LFM2-350M-Math-Q4_K_M.gguf"
   },
   {
     "id": "lfm25-350m",
@@ -125,6 +151,19 @@ export const models = [
     "provider": "Hugging Face",
     "page": "https://huggingface.co/LiquidAI/LFM2-700M-GGUF",
     "url": "https://huggingface.co/LiquidAI/LFM2-700M-GGUF/resolve/fd39e80d7a5ac61494ffff577e61bbbfddbd0d02/LFM2-700M-Q4_K_M.gguf"
+  },
+  {
+    "id": "qwen3guard-06b",
+    "name": "Qwen3Guard Gen 0.6B",
+    "quant": "Q4_K_M",
+    "license": "Apache 2.0",
+    "category": "Decyzyjny / Guard",
+    "routing": true,
+    "size": 484220416,
+    "sha256": "2e73a1411746e6dbd8a71b4d22dc66369044283f433b81ed6e4006cab4af9859",
+    "provider": "Hugging Face",
+    "page": "https://huggingface.co/mradermacher/Qwen3Guard-Gen-0.6B-GGUF",
+    "url": "https://huggingface.co/mradermacher/Qwen3Guard-Gen-0.6B-GGUF/resolve/2a59799e089fba3807d534a89c6b95bdf38ee76a/Qwen3Guard-Gen-0.6B.Q4_K_M.gguf"
   },
   {
     "id": "qwen05",

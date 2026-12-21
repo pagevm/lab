@@ -137,3 +137,7 @@ dialog small{margin:10px 0;color:var(--mint)}
 #destination,#network{overflow-wrap:anywhere}
 #meter{width:100%;accent-color:var(--lime)}
 @media(max-width:980px){.top{align-items:flex-start;flex-direction:column}.actions{gap:6px;justify-content:flex-end}}
+
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.presets[hidden]{display:none}
+.presets button{padding:5px 10px;font-size:12px}

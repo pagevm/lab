@@ -24,7 +24,9 @@ function card(type,title,tag,description,keywords,isDecision=false) {
 }
 const descriptions={
   smol135:"Najmniejszy plik w katalogu. Zacznij od generowania krótkiego tekstu.",
+  "granite4-h-350m":"Hybrydowa architektura IBM Mamba-2 + Transformer. Szybki tool-calling, routing i niski narzut pamięci.",
   "lfm2-350m-extract":"Ekstrakcja danych i pól JSON z tekstu na podstawie schematu.",
+  "lfm2-350m-math":"Model LiquidAI zoptymalizowany pod obliczenia matematyczne, logikę i sprawdzanie kroków.",
   "lfm25-350m":"Nowa generacja LiquidAI LFM2.5 do szybkich zadań lokalnych i streszczeń.",
   "granite4-350m":"Kompaktowy model IBM do decyzji, tool-callingu i odpowiedzi z kontekstem RAG.",
   "gemma3-270m":"Ultralekki model instrukcyjny Google Gemma 3 (270M) do krótkich poleceń.",
@@ -33,6 +35,7 @@ const descriptions={
   "qwen3-06b":"Model z trybem rozumowania (<think>), logiką i obsługą instrukcji.",
   "d1-omni-600m":"Przeglądarkowy model decyzyjny z rodziny d1 (odpowiednik d1:2b w Q8_0). Klasyfikacja, routing i oceny System One po polsku.",
   "lfm2-700m":"Większy model wielojęzyczny z dobrą jakością krótkich odpowiedzi po polsku.",
+  "qwen3guard-06b":"Klasyfikator bezpieczeństwa (Safe / Controversial / Unsafe) w 119 językach, w tym po polsku.",
   qwen05:"Sprawdź polecenia po polsku. Wybierz jedno z dwóch źródeł tego samego pliku.",
   "qwen25-coder-05b":"Specjalista od kodu, skryptów, wyrażeń regularnych i zapytań SQL."
 };
