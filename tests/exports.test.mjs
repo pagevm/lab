@@ -15,6 +15,7 @@ test('app/index.mjs exposes pinned ESM contract, all declared modules, and licen
   assert.equal(typeof pagevm.validateModelManifest, 'function');
   assert.equal(typeof pagevm.TransactionalModelCache, 'function');
   assert.equal(typeof pagevm.createSystemOneAdapter, 'function');
+  assert.equal(typeof pagevm.createWllamaEngineFactory, 'function');
 
   for (const rel of pagevm.EXPORT_CONTRACT.modules) {
     assert.equal(existsSync(resolve(ROOT, rel)), true, `Missing exported module: ${rel}`);

@@ -21,6 +21,7 @@ export {
   DEFAULT_RUNTIME_OPTS,
   createSystemOneAdapter,
 } from './system-one-adapter.mjs';
+export { DEFAULT_INSTRUCTIONS, createWllamaEngineFactory } from './engine-factory.mjs';
 
 export const EXPORT_CONTRACT = Object.freeze({
   schema: 'pagevm.lab-exports/v1',
@@ -31,6 +32,7 @@ export const EXPORT_CONTRACT = Object.freeze({
     'app/manifest.mjs',
     'app/cache-contract.mjs',
     'app/system-one-adapter.mjs',
+    'app/engine-factory.mjs',
     'app/gguf.mjs',
   ]),
   licensesFile: 'app/licenses.txt',
