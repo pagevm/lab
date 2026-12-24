@@ -1,7 +1,7 @@
 import { models } from './models.mjs';
 
 export const MANIFEST_SCHEMA = 'pagevm.model-manifest/v1';
-export const DEFAULT_RUNTIME_VERSION = 'wllama/2.3.x';
+export const DEFAULT_RUNTIME_VERSION = 'wllama/4.1.0';
 
 const SHA256_RE = /^[0-9a-f]{64}$/;
 const REVISION_RE = /^([0-9a-f]{40}|sha256:[0-9a-f]{16})$/;
